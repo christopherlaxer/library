@@ -1,0 +1,62 @@
+# Builds the Windows program on GitHub's computers whenever a new build reaches the website (build 973).
+# Kept in the project at app/program.yml; copied to the website repository as .github/workflows/program.yml.
+name: Windows program
+on:
+  push:
+    branches: [main]
+    paths: ["version.json", "app/**", ".github/workflows/program.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: program
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        shell: bash
+        run: echo "n=$(python -c "import json;print(json.load(open('version.json'))['build'])")" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: app/src-tauri -> target
+      - name: The Library's pages go inside the program
+        shell: bash
+        run: |
+          mkdir -p app/dist
+          cp index.html out_preview.data.js out_preview.game.js app/dist/
+          cp -r voice app/dist/
+          sed -i "s/\"version\": \"[^\"]*\"/\"version\": \"0.${{ steps.v.outputs.n }}.0\"/" app/src-tauri/tauri.conf.json
+      - name: Build the installer
+        shell: bash
+        working-directory: app
+        run: |
+          set -o pipefail
+          npx --yes @tauri-apps/cli@2 build 2>&1 | tee build.log
+      - name: Put it on the website's downloads
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          N=${{ steps.v.outputs.n }}
+          f=$(ls app/src-tauri/target/release/bundle/nsis/*.exe | head -1)
+          cp "$f" Laxers-Library-Setup.exe
+          gh release create "program-$N" Laxers-Library-Setup.exe --title "Laxer's Library, build $N" --notes "The Library as a Windows program, build $N." --latest || gh release upload "program-$N" Laxers-Library-Setup.exe --clobber
+      - name: On failure, keep the log where Claude can read it
+        if: failure()
+        shell: bash
+        run: |
+          git config user.name "build log"; git config user.email "noreply@github.com"
+          cp app/build.log /tmp/build.log 2>/dev/null || echo "no build log" > /tmp/build.log
+          git checkout --orphan ci-log
+          git rm -rf --cached . -q
+          cp /tmp/build.log log.txt
+          git add log.txt
+          git commit -qm "log for build ${{ steps.v.outputs.n }}"
+          git push -f origin ci-log
