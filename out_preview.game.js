@@ -235,7 +235,7 @@ const Gramarye = (() => {
             h += '<div class="de og og2">' + OG2D + OG2P + '<div class="og2-shade" aria-hidden="true"></div><div class="og2-col"><div class="og2-head"><h1 class="og2-h1">' + OG2W + '</h1></div>'
               + '<nav class="og2-nav" aria-label="Begin">' + (sv ? ob("resume", "Continue", esc(sv.name) + (sv.region ? " · " + esc(String(sv.region)) : ""), true) : "") + ob("duel", "A New Descent", subNew, !sv) + ob("qstart", "Quick Start") + ob("dailyd", "The Daily Descent", dd ? "Today’s: " + (dd.win ? "came home" : "did not return") : "") + '<div class="og2-pair">' + ob("chron", "The Codex") + ob("oset", "Settings") + "</div></nav>"
               + '<div class="og2-count">' + wl + " word" + (wl === 1 ? "" : "s") + " learned" + (plates ? " · " + esc(plates) : "") + "</div></div>"
-              + '<div class="og2-foot"><span>Laxer’s Library of Fantastical Names' + (e => e ? " · " + e + " edition" : "")("Preview") + '</span><span>Build 996</span></div>'
+              + '<div class="og2-foot"><span>Laxer’s Library of Fantastical Names' + (e => e ? " · " + e + " edition" : "")("Preview") + '</span><span>Build 997</span></div>'
               + (S.oset ? '<div class="og2-set" role="dialog" aria-label="Settings"><div class="og2-setb"><h2>Settings</h2>' + ob("osound", "Sound and music") + ob("teach", "The Library’s notes", Object.keys(TAUGHT).filter(k => k !== "_off").length ? "show the first-descent tips again" : "on: they will guide your first descent") + ob("camps", "Your Chronicles", (() => { try { const o = CAMP.state(), it = o.list.find(x => x.id === o.active); return esc(it ? it.name : "The First Chronicle") + (o.list.length > 1 ? " · change" : " · save, or begin another"); } catch (e) { return ""; } })()) + '<p class="og2-setn">Speed, voice and calm are in the Halls, under ☰ Settings.</p>' + ob("osetx", "Back") + "</div></div>" : "")
               + "</div>";
           }
@@ -1309,7 +1309,7 @@ const Gramarye = (() => {
       const o = {}; ids[x.$id] = o; for (const k of Object.keys(x)) if (k !== "$id") o[k] = dec(x[k]); return o; };
     return dec(JSON.parse(txt)); }
   function hsave() { if (!H || !H.route || !H.hero) return; if (H.screen === "end" || H.over) { hsaveClear(); return; } if (RUNNOSAVE[H.screen]) return;
-    try { localStorage.setItem(RUNKEY, JSON.stringify({ v: 1, b: +"996" || 0, at: Date.now(), name: H.hero.name, region: ((H.route.regions || [])[(H.nodes[H.at] || {}).reg || 0] || {}).name || "", quest: H.quest ? H.quest.label || "" : "", run: henc(H) })); } catch (e) {} }
+    try { localStorage.setItem(RUNKEY, JSON.stringify({ v: 1, b: +"997" || 0, at: Date.now(), name: H.hero.name, region: ((H.route.regions || [])[(H.nodes[H.at] || {}).reg || 0] || {}).name || "", quest: H.quest ? H.quest.label || "" : "", run: henc(H) })); } catch (e) {} }
   function hsaveClear() { try { localStorage.removeItem(RUNKEY); } catch (e) {} }
   function hsaved() { try { const t = localStorage.getItem(RUNKEY); return t ? JSON.parse(t) : null; } catch (e) { return null; } }
   function hresume() { const S0 = hsaved(); if (!S0) return false; let R; try { R = hdec(S0.run); } catch (e) { hsaveClear(); return false; }
@@ -2629,7 +2629,7 @@ const Gramarye = (() => {
   const hqhash = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; return h.toString(36); };
   const HQKEY = "gram_qlog_v1", HQBUF = [];
   function hqlog(q) { if (!q || !q.qid) return; const h = H.hero || {}, live = q.opts.filter(o => !o.struck).length;
-    const r = { b: +"996" || 0, qid: q.qid, kid: q.kid || "", art: q.art || "Word", lv: q.lv || 0, ok: !!q.ok, k: live, n: q.opts.length, timed: !!q.timed, ms: Math.round(performance.now() - (q.t0 || performance.now())), lit: h.candle == null ? null : h.candle, pg: hpage(), dark: hdark(), from: q.from || "", fixed: !!q.fixed, at: Date.now(), q: String(q.q).slice(0, 220), right: String((q.opts.find(o => o.right) || {}).t || "").slice(0, 140) };
+    const r = { b: +"997" || 0, qid: q.qid, kid: q.kid || "", art: q.art || "Word", lv: q.lv || 0, ok: !!q.ok, k: live, n: q.opts.length, timed: !!q.timed, ms: Math.round(performance.now() - (q.t0 || performance.now())), lit: h.candle == null ? null : h.candle, pg: hpage(), dark: hdark(), from: q.from || "", fixed: !!q.fixed, at: Date.now(), q: String(q.q).slice(0, 220), right: String((q.opts.find(o => o.right) || {}).t || "").slice(0, 140) };
     try { const L = JSON.parse(localStorage.getItem(HQKEY) || "[]"); L.push(r); localStorage.setItem(HQKEY, JSON.stringify(L.slice(-3000))); } catch (e) {}
     HQBUF.push(r); hqflush(); }   /* build 785: sent at once; batches of five were lost when the page closed */
   function hqflush() { if (!HQBUF.length) return; const a = HQBUF.splice(0); try { if (window.__hallsLog) window.__hallsLog(a); } catch (e) {} }
