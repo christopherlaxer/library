@@ -3424,7 +3424,7 @@ body.atrium-view #libname{padding-top:.45rem!important;padding-bottom:.45rem!imp
     <div class="more doorfoot" id="doorfoot"><button class="linkish anyshelf">❦ wander</button><button class="linkish" id="returnto" hidden aria-label="Return to the room last visited"></button></div>
     <div class="tiles" id="tilesB"></div>
   </div>
-  <p class="colophon">© 2026 Laxer’s Library of Fantastical Names<span> · Preview edition, December 2026 · Build 998</span></p>
+  <p class="colophon">© 2026 Laxer’s Library of Fantastical Names<span> · Preview edition, December 2026 · Build 999</span></p>
   <p class="colophon corr">This edition is a working draft. If you find an error, please tell Christopher; corrections are welcome.</p>
 </div>
 <div id="room" hidden><div class="roomshelves" id="roomshelves"></div></div>
@@ -15256,7 +15256,7 @@ for (const start of [renderFavs]) {
 // at least twenty seconds of running, the page was most likely stopped by the system: the notes go to the Playtest's database (window.__runLog, kind "crash"), where Claude can read them,
 // and this visit begins with the music held, with a line from the Library and a button to have it again. Nothing here is visible otherwise.
 (function () {
-  const KEY = "laxer-flight-v1", BN = "998";
+  const KEY = "laxer-flight-v1", BN = "999";
   let prev = null; try { prev = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) {}
   // build 845: a page that reopens on a NEWER build was reloaded by an update (a new version published while it was open), not stopped by the system. That is not a crash: no note,
   // no held music. (Christopher, 5 Dec, saw "The Library lost its place" the minute build 844 was published.)
@@ -15467,7 +15467,7 @@ const Sound = (() => {
   const weatherNow = () => opts.echodrift === false ? 0.5 : 0.5 + 0.5 * Math.sin(performance.now() / 1000 * 2 * Math.PI / 61 + 1.3);   // the room's slow breath, 0 to 1, a minute to the round
   function echoNote(f, at, vel, pan, decay, i, n, f2) {
     { const c = castNow(), was = curPan, b = blend(); curPan = pan;      // in a cast room the answer comes from another player
-      try { const played = c && c.echo && !CAST.hush && real(c.echo, f, vel * 0.8, decay * 1.3, 1, at); if (!b) { if (played) vel *= CAST.UNDER; }
+      try { const played = c && c.echo && real(c.echo, f, vel * 0.8, decay * 1.3, 1, at); if (!b) { if (played) vel *= CAST.UNDER; }
         else { const [wo, wn] = weights(!!(c && c.echo)); const w0 = wo; if (!(w0 > 0)) return; vel *= w0; } } finally { curPan = was; } }
     const w = weatherNow(), dark = n > 1 ? Math.pow(0.6, i) : 1;           // each repeat is farther down the corridor: darker, thinner
     const out = ctx.createGain(), lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = (500 + 1900 * dark) * (0.8 + 0.4 * w); lp.Q.value = 0.3; lp.connect(out);
@@ -15597,7 +15597,7 @@ const Sound = (() => {
   }
   // ---- recorded instruments (build 989, sound987): a room may be cast. Its notes are chosen exactly as before; a recorded instrument plays them, and the made voice sounds beneath, softer.
   // The pack of a room (audio/packs/<room>.js) is fetched when the room is entered and sound is on; until it has arrived the made voices play alone, as they always have.
-  const CAST = { inst: {}, ir: {}, state: {}, live: [], over: null, hush: false, full: 0, UNDER: 0.3, rate: 0, timer: 0 };
+  const CAST = { inst: {}, ir: {}, state: {}, live: [], over: null, full: 0, UNDER: 0.3, rate: 0, timer: 0 };
   const castNow = () => mood && mood.cast && CAST.inst[mood.cast.pack] ? mood.cast : null;
   const packFile = k => new Promise((ok, no) => { if (window.LAXPACK && window.LAXPACK[k]) return ok(window.LAXPACK[k]); const e = document.createElement("script"); e.src = String(window.__LXGAME || "out.game.js").replace(/game\.js.*$/, k + ".js"); e.onload = () => { e.remove(); window.LAXPACK && window.LAXPACK[k] ? ok(window.LAXPACK[k]) : no(); }; e.onerror = () => { e.remove(); no(); }; document.head.appendChild(e); });
   const packDecode = (mine, b64) => new Promise((ok, no) => { const t = atob(b64), u = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) u[i] = t.charCodeAt(i); const p = mine.decodeAudioData(u.buffer, ok, no); if (p && p.catch) p.catch(no); });
@@ -15659,12 +15659,12 @@ const Sound = (() => {
     if (!ctx || !drone) return; const [wo] = weights(), t = ctx.currentTime; drone.voices.forEach(v => { if (v.g) v.g.gain.setTargetAtTime(v.lv * wo, t, 0.5); });
   }
   const cast = (name, fn, d) => (f, vel, decay, wetAmount, when, ...more) => {      // a made voice, with its recorded player in front of it when the room has one, and the new synthesizer in its place when that is chosen
-    if (vel === undefined) vel = d; const lean = leanMax >= 0, c = !lean && castNow(); let n = c && (CAST.over || (c.v && c.v[name])); if (n && name === "mallet" && c.slow && !(decay >= 2.5)) n = null; if (n && CAST.hush && blend() && (blend().old > 0 || blend().neu > 0)) n = null;      /* build 998: a note the players leave to the synth */ if (n && vel < 0.02 && decay >= 4) n = null;      /* build 995: the faint long shimmer above a syllable is the synths' alone; a player held it as a drone */      // a room may keep its clock to the synth and give only the long low notes to the player
+    if (vel === undefined) vel = d; const lean = leanMax >= 0, c = !lean && castNow(); let n = c && (CAST.over || (c.v && c.v[name])); if (n && name === "mallet" && c.slow && !(decay >= 2.5)) n = null; if (n && vel < 0.02 && decay >= 4) n = null;      /* build 995: the faint long shimmer above a syllable is the synths' alone; a player held it as a drone */      // a room may keep its clock to the synth and give only the long low notes to the player
     const at = name === "mallet" ? when : 0, b = blend(), played = n && real(n, f, vel, decay, wetAmount, at);
     if (!b) { if (!played) return fn(f, vel, decay, wetAmount, when, ...more); CAST.full = vel; try { return fn(f, vel * CAST.UNDER, decay, wetAmount, when, ...more); } finally { CAST.full = 0; } }
-    const kc = mood && mood.cast, meant = kc && (CAST.over || (kc.v && kc.v[name])) && !(name === "mallet" && kc.slow && !(decay >= 2.5)); let [wo, wn] = weights(); const kc0 = CAST.hush && wo > 0;      // the octaves doubled under a note follow the same sliders
+    const kc = mood && mood.cast, meant = kc && (CAST.over || (kc.v && kc.v[name])) && !(name === "mallet" && kc.slow && !(decay >= 2.5)); let [wo, wn] = weights();      // the octaves doubled under a note follow the same sliders
     if (meant && !CAST.inst[kc.pack] && b.real > 0) wo = Math.max(wo, b.real);      // the instruments have not arrived yet: a synth stands in for them
-    if (wn > 0 && !lean && SYL[name] && !kc0) syNote(name, f, vel * wn, decay, wetAmount, at);
+    if (wn > 0 && !lean && SYL[name]) syNote(name, f, vel * wn, decay, wetAmount, at);
     if (wo > 0) { CAST.full = vel; try { return fn(f, vel * wo, decay, wetAmount, when, ...more); } finally { CAST.full = 0; } }
     if (lean) return; if (name === "mallet") emit(f, vel * 1.6, curKind === "eternal" ? "eternal" : "clock", when); if ((name === "pluck" || name === "bell") && (wn > 0 || played && b.real > 0)) { deepAnswer(f, name === "bell" ? vel * 1.3 : vel); echoes(f, vel); }
   };
@@ -16087,7 +16087,7 @@ const Sound = (() => {
           if (opts.bass !== false && ev.nt && ev.nt.semi == null) { const lastB = bassMidi(ev.nt.deg, m, 28, 42); setTimeout(() => { if (on && ctx && ctx.state === "running") mallet(hz(lastB), 0.1, 5.5, 0.9, 0); }, 420); }      // and the last note of the name is answered far below, and held while the echoes die
           if (m.voiced) vnote(colour, 0.03, 2.8, 1.0, { ...m, discord: 0, pure: false }); else bell(hz(colour), 0.03, 3);
         }, when + 140);
-        setTimeout(() => { if (token != null && token !== perfId) return; curEl = spec && spec.el || null; curPan = hover ? 0 : panFor(word, j, events.length); if (!hover && first && duckable) duckMusic(estimate(name, spec || {}, step) + 600, 0.5); noDeep = !!(spec && spec.gen); CAST.hush = !(first || ev.st && !(spec && spec.recalled));      /* build 998 (Christopher: "a more busy effect"): of a name's notes the recorded players take only the first and the stressed */ try { sound(); if (ev.orn && !hover && !appear) bell(hz(midiFor({ deg: ev.nt.deg + 2, semi: null }, 48 + shift, m)), 0.012, 3.2); } finally { noDeep = false; CAST.hush = false; curEl = null; curPan = 0; } }, when);
+        setTimeout(() => { if (token != null && token !== perfId) return; curEl = spec && spec.el || null; curPan = hover ? 0 : panFor(word, j, events.length); if (!hover && first && duckable) duckMusic(estimate(name, spec || {}, step) + 600, 0.5); noDeep = !!(spec && spec.gen); try { sound(); if (ev.orn && !hover && !appear) bell(hz(midiFor({ deg: ev.nt.deg + 2, semi: null }, 48 + shift, m)), 0.012, 3.2); } finally { noDeep = false; curEl = null; curPan = 0; } }, when);
         if (m.ornate && ev.st && !hover && !appear && !(spec && spec.recalled) && hashOf(word.toLowerCase()) % 3 === 0 && when >= 70) setTimeout(() => {      // a grace note a step above leans into a stressed syllable
           if (!on || !ctx || ctx.state !== "running" || (token != null && token !== perfId)) return;
           const was = curPan; curPan = panFor(word, j, events.length); try { const gm = foldTop(midiFor({ deg: ev.nt.deg + 1, semi: null }, 36 + shift, m)); if (m.voiced) vnote(gm, 0.035 * gain, 0.7, 0.9, m); else pluck(hz(gm), 0.035 * gain, 0.7, 0.9); } finally { curPan = was; }
@@ -18717,7 +18717,7 @@ if (EXAM_MODE) {
   const qhash = t => { let h = 5381; for (let i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0; return h.toString(36); };
   const nqid = (k, q) => "nq:" + k + ":" + qhash(String(q));
   const qdBand = key => { const d = (EXTRAS.qdiff || {})[key]; if (!d || d[0] < QD.min) return null; return d[1] < QD.bands[0] ? "hard" : d[1] > QD.bands[1] ? "easy" : "mid"; };
-  const qlogExam = (q, ok, ms) => { try { const r = { b: +"998" || 0, qid: q.id || ("Exam." + q.kind + ":" + qhash(String(q.q))), kid: q.kid || ("Exam." + q.kind), art: "Exam", lv: ({ E: 1, M: 2, H: 3 })[q.lv] || 0, paper: daily ? "daily" : paper ? "set" : curTheme ? "theme" : sitLv, open: !!q.opened, helped: q.helped || "", y: String(q.pick == null ? "" : q.pick).slice(0, 140), ok: !!ok, k: (q.opts || []).length, n: (q.opts || []).length, timed: EXMODE() === "viva", ms: Math.round(ms || 0), hinted: !!q.hinted, from: "exam", fixed: !!q.fixed, at: Date.now(), q: String(q.q).slice(0, 220), right: String(q.right).slice(0, 140) };
+  const qlogExam = (q, ok, ms) => { try { const r = { b: +"999" || 0, qid: q.id || ("Exam." + q.kind + ":" + qhash(String(q.q))), kid: q.kid || ("Exam." + q.kind), art: "Exam", lv: ({ E: 1, M: 2, H: 3 })[q.lv] || 0, paper: daily ? "daily" : paper ? "set" : curTheme ? "theme" : sitLv, open: !!q.opened, helped: q.helped || "", y: String(q.pick == null ? "" : q.pick).slice(0, 140), ok: !!ok, k: (q.opts || []).length, n: (q.opts || []).length, timed: EXMODE() === "viva", ms: Math.round(ms || 0), hinted: !!q.hinted, from: "exam", fixed: !!q.fixed, at: Date.now(), q: String(q.q).slice(0, 220), right: String(q.right).slice(0, 140) };
       const L = JSON.parse(localStorage.getItem("gram_qlog_v1") || "[]"); L.push(r); localStorage.setItem("gram_qlog_v1", JSON.stringify(L.slice(-3000))); if (window.__hallsLog) window.__hallsLog([r]); } catch (e) {} };
   /* THE PAGE OF HOW HARD EACH QUESTION IS (build 785; Playtest): from this build's table, this device's answers, or everyone's answers read now (the owner only).
      The same sums as tools/qdiff.py and hqStats: guess-corrected, pulled to the level until answers are enough; the author's own answers count half, or not at all. */
@@ -18882,15 +18882,15 @@ if (EXAM_MODE) {
   const eload = () => { try { const a = JSON.parse(localStorage.getItem(EK) || "[]"); return Array.isArray(a) ? a.filter(e => e && e.q && Array.isArray(e.q.opts) && e.q.opts.includes(e.q.right) && !/^(Odd one out|Shelving|Name that mode|Which came first)$/.test(e.q.kind || "")) : [];   /* build 779: errata of the removed kinds are let go */ } catch (e) { return []; } }   /* build 768: a damaged erratum (no question, or an answer not among its own options) is let go */, esave = a => { try { localStorage.setItem(EK, JSON.stringify(a.slice(-80))); } catch (e) {} };
   const eslim = q => ({ kind: q.kind, q: q.q, right: q.right, opts: q.opts.slice(), why: q.why || "", ok: q.ok || "Rightly.", no: q.no || "", pg: q.pg || "", mean: q.mean || "", optnames: !!q.optnames, optWhy: q.optWhy || undefined });
   const errataNote = (q, ok) => { if (!q || q.play || !q.opts || typeof q.q !== "string") return; const E = eload(), i = E.findIndex(e => e.k === q.q), now = Date.now();
-    if (!ok) { const rec = { k: q.q, q: eslim(q), box: 0, due: now, b: +"998" || 0 }; if (i >= 0) E[i] = rec; else E.push(rec); esave(E); return; }
+    if (!ok) { const rec = { k: q.q, q: eslim(q), box: 0, due: now, b: +"999" || 0 }; if (i >= 0) E[i] = rec; else E.push(rec); esave(E); return; }
     if (i < 0) return; const e = E[i]; if (!erratum && e.due > now) return; e.box++; if (e.box >= ERRDAYS.length) E.splice(i, 1); else e.due = now + ERRDAYS[e.box] * DAY; esave(E); };
   const errataDue = () => { const now = Date.now(); return eload().filter(e => e.due <= now).sort((a, b) => a.due - b.due); };
   // practice and papers draw from any kinds, any number
   const composeK = (keys, n) => { const kinds = keys.filter(k => mk[k]), out = []; for (let j = 0; j < n * 3 && out.length < n && kinds.length; j++) { const f = j < kinds.length ? shuf(kinds)[0] : kinds[rnd(kinds.length)]; let q = null; for (let i = 0; i < 25 && !q; i++) { try { q = mk[f](); } catch (e) { q = null; } if (q && out.some(o => o.q === q.q || (q.id && o.id === q.id))) q = null; /* build 755: a templated question counts once however it is worded */ } if (q) out.push(q); } return out; };
   // SET PAPERS: a teacher (or anyone) chooses the themes, the length and the manner; the paper is a short code, the same questions for whoever sits it. #paper-<seed>-<themes>-<n><v|r>
   const THK = Object.keys(THEMES);
-  const paperMake = (themes, n, viva) => { const seed = Math.floor(Math.random() * 36 ** 4).toString(36).padStart(4, "0"); let bits = 0; themes.forEach(t => { const i = THK.indexOf(t); if (i >= 0) bits |= 1 << i; }); return "paper-" + seed + "-" + bits.toString(36) + "-" + n + (viva ? "v" : "r") + "-" + (+"998" || 0); };   /* build 770 (Christopher): the code carries the build it was set on */
-  const paperRead = code => { const m = /^paper-([0-9a-z]{4})-([0-9a-z]+)-(\d{1,2})([vr])(?:-(\d{1,5}))?$/.exec(String(code || "").trim().toLowerCase().replace(/^#/, "")); if (!m) return null; const bits = parseInt(m[2], 36), themes = THK.filter((t, i) => bits & (1 << i)), n = Math.max(3, Math.min(12, +m[3])); if (!themes.length) return null; const bn = +"998" || 0, made = m[5] ? +m[5] : 0; return { code: m[0], themes, n, viva: m[4] === "v", made, stale: !!bn && made !== bn }; };   /* a paper set on another build (or before 770) may draw different questions */
+  const paperMake = (themes, n, viva) => { const seed = Math.floor(Math.random() * 36 ** 4).toString(36).padStart(4, "0"); let bits = 0; themes.forEach(t => { const i = THK.indexOf(t); if (i >= 0) bits |= 1 << i; }); return "paper-" + seed + "-" + bits.toString(36) + "-" + n + (viva ? "v" : "r") + "-" + (+"999" || 0); };   /* build 770 (Christopher): the code carries the build it was set on */
+  const paperRead = code => { const m = /^paper-([0-9a-z]{4})-([0-9a-z]+)-(\d{1,2})([vr])(?:-(\d{1,5}))?$/.exec(String(code || "").trim().toLowerCase().replace(/^#/, "")); if (!m) return null; const bits = parseInt(m[2], 36), themes = THK.filter((t, i) => bits & (1 << i)), n = Math.max(3, Math.min(12, +m[3])); if (!themes.length) return null; const bn = +"999" || 0, made = m[5] ? +m[5] : 0; return { code: m[0], themes, n, viva: m[4] === "v", made, stale: !!bn && made !== bn }; };   /* a paper set on another build (or before 770) may draw different questions */
   let paper = null, erratum = false, practice = null, modeOver = null;
   const sitLabel = () => daily ? "The Daily Examination" : paper ? "Set paper " + paper.code.replace(/^paper-/, "") + (paper.stale ? (paper.made ? " (set on build " + paper.made + "; some questions may differ)" : " (set on an earlier build; some questions may differ)") : "") : erratum ? "The Errata" : practice ? "Practice: " + practice : curTheme ? "The Examination of " + THEMES[curTheme][0] : sitLv !== "scholar" ? "The Examination, " + (sitLv === "easy" ? "an Easy" : "a Master's") + " paper" : "";
   // THE MAP OF MASTERY: every kind of question, and how you have fared at it; a kind can be practised on its own
@@ -19255,7 +19255,7 @@ if (EXAM_MODE) {
       mutate(cur); const ks = Object.keys(cur.days || {}).sort(); ks.slice(0, Math.max(0, ks.length - 60)).forEach(k => { delete cur.days[k].a; });      // the answers of the last sixty days are kept; the scores for good
       try { await DT.db.doc("daily/" + DT.me).set(cur); DT.ro = false; } catch (e) { DT.ro = true; return false; }
       const R = DT.rows || (DT.rows = []), i = R.findIndex(r => r.id === DT.me); if (i >= 0) R[i] = Object.assign({ id: DT.me }, cur); else R.push(Object.assign({ id: DT.me }, cur)); return true; }); return DT.q; };
-  const dtSave = (day, rec) => dtWrite(cur => { cur.days = cur.days || {}; if (!cur.days[day]) cur.days[day] = rec; cur.build = "998"; });
+  const dtSave = (day, rec) => dtWrite(cur => { cur.days = cur.days || {}; if (!cur.days[day]) cur.days[day] = rec; cur.build = "999"; });
   const dtName = r => (r && String(r.name || "").trim().slice(0, 30)) || (r && r.id === DT.me ? "You" : "A reader");
   const dtPrev = k => { const d = new Date(k + "T12:00"); d.setDate(d.getDate() - 1); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
   const dtStreak = r => { const D = (r && r.days) || {}; let k = dayKey(); if (!D[k]) k = dtPrev(k); let n = 0; while (D[k]) { n++; k = dtPrev(k); } return n; };
@@ -21861,7 +21861,7 @@ function openAdv() {
 // ---- A NOTE FOR CHRISTOPHER (build 645): in the Playtest and Preview editions, a small button sends a note with the build, the edition and where the reader is.
 // Notes go to the artifact's own database (notes/<viewer id>/items), readable only by the owner; where that is not available (signed out, a public link), the note is copied for pasting into a message.
 (function () {
-  const ED = "Preview", BN = "998"; if (!ED || ED.charAt(0) === "@") return;
+  const ED = "Preview", BN = "999"; if (!ED || ED.charAt(0) === "@") return;
   const where = () => { try { const hb = document.getElementById("halls"); if (hb && !hb.hidden && window.Gramarye && Gramarye.__h && Gramarye.__h.H) { const H = Gramarye.__h.H, n = H.nodes && H.nodes[H.at]; return "Gramarye: " + H.screen + (H.hero ? " · " + H.hero.name : "") + (n && n.place ? " · " + n.place : "") + (H.hero ? " · light " + H.hero.candle : "") + (H.foe ? " · foe " + H.foe.name : ""); }
     const gm = document.getElementById("gmcard"); if (gm && gm.offsetParent) return "Gramarye: start screen"; const ch = document.getElementById("chron"); if (ch && !ch.hidden) return "The Chronicle";
     const t = document.getElementById("pagetitle"); return "Library: " + ((t && (t.innerText || t.textContent).replace(/[❦❧]/g, "").replace(/\s+/g, " ").trim()) || "home"); } catch (e) { return "unknown"; } };
@@ -22067,7 +22067,7 @@ function openAdv() {
   document.addEventListener("keydown", e => { if (open && e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); close(); return; } const hb = H$("halls"); if (!hb || hb.hidden || e.ctrlKey || e.metaKey || e.altKey) return; const t = e.target; if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return; if ((e.key === "l" || e.key === "L") && !open) { e.preventDefault(); history(); } }, true);
 })();
 // ---- RUN SUMMARIES (build 662, AAA 17): in the Playtest and Preview, the end of each descent writes a short summary (no names, no text typed by the player) to the artifact's database: runs/<viewer id>/items/<time>. Read back with ArtifactData.
-(function () { const ED = "Preview", BN = "998"; window.__examLog = async rec => { if (!ED || ED.charAt(0) === "@") return; try { if (!(window.claude && claude.use)) return; const db = await claude.use("db"), user = await claude.use("user"); if (!db || !user) return; const id = await user.id(), at = Date.now(); try { await db.doc("exam/" + id).set({ last: at, build: BN }); } catch (e) {} await db.collection("exam/" + id + "/items").doc(String(at)).set(Object.assign({ at, build: BN, edition: ED }, rec)); } catch (e) {} };
+(function () { const ED = "Preview", BN = "999"; window.__examLog = async rec => { if (!ED || ED.charAt(0) === "@") return; try { if (!(window.claude && claude.use)) return; const db = await claude.use("db"), user = await claude.use("user"); if (!db || !user) return; const id = await user.id(), at = Date.now(); try { await db.doc("exam/" + id).set({ last: at, build: BN }); } catch (e) {} await db.collection("exam/" + id + "/items").doc(String(at)).set(Object.assign({ at, build: BN, edition: ED }, rec)); } catch (e) {} };
   /* build 785 (questions that grade themselves): every answer is sent as it is given. A page visit keeps one document of its answers (rewritten whole with each answer,
      one write at a time, a new document after 400), so nothing waits for the page to close and the database is not filled one document an answer. The Library edition sends too. */
   const HS = { id: String(Date.now()), list: [], q: Promise.resolve(), first: true };
@@ -22098,7 +22098,7 @@ function openAdv() {
   const open = () => { if (box) { box.remove(); box = null; clearInterval(timer); return; }
     box = document.createElement("div"); box.id = "sndmeter"; box.setAttribute("role", "status"); box.innerHTML = '<div><b>Sound meter</b> · voices <span style="color:#ffd06a">━</span> level <span style="color:#7ac0ff">━</span></div><canvas></canvas><div class="t"></div><div class="r"><button type="button" data-k="copy">Copy</button><button type="button" data-k="x">Close</button></div>';
     document.body.append(box); cv = box.querySelector("canvas"); txt = box.querySelector(".t");
-    box.addEventListener("click", e => { const k = e.target.dataset && e.target.dataset.k; if (k === "x") open(); if (k === "copy") { const last = hist[hist.length - 1] || {}, mx = hist.reduce((a, h) => ({ live: Math.max(a.live, h.live), peak: Math.max(a.peak, h.peak) }), { live: 0, peak: 0 }); const s = "Sound meter, build 998, " + new Date().toLocaleString() + "\n" + JSON.stringify(last) + "\nlast minute: most voices " + mx.live + ", highest peak " + mx.peak.toFixed(2) + "\nvoices by quarter-second: " + hist.map(h => h.live).join(","); try { navigator.clipboard.writeText(s).then(() => { e.target.textContent = "Copied"; }, () => { e.target.textContent = "Couldn’t copy"; }); } catch (err) { e.target.textContent = "Couldn’t copy"; } } });
+    box.addEventListener("click", e => { const k = e.target.dataset && e.target.dataset.k; if (k === "x") open(); if (k === "copy") { const last = hist[hist.length - 1] || {}, mx = hist.reduce((a, h) => ({ live: Math.max(a.live, h.live), peak: Math.max(a.peak, h.peak) }), { live: 0, peak: 0 }); const s = "Sound meter, build 999, " + new Date().toLocaleString() + "\n" + JSON.stringify(last) + "\nlast minute: most voices " + mx.live + ", highest peak " + mx.peak.toFixed(2) + "\nvoices by quarter-second: " + hist.map(h => h.live).join(","); try { navigator.clipboard.writeText(s).then(() => { e.target.textContent = "Copied"; }, () => { e.target.textContent = "Couldn’t copy"; }); } catch (err) { e.target.textContent = "Couldn’t copy"; } } });
     draw(); timer = setInterval(draw, 250); };
   window.__soundMeter = open;
   document.addEventListener("keydown", e => { if (e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey && (e.key === "M" || e.key === "m")) { const t = e.target; if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return; open(); } });
