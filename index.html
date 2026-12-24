@@ -2870,6 +2870,12 @@ body.ls-on #wsdock,body.ls-on .toscroll{margin-bottom:var(--lsh,0px)!important}@
 body.ls-on #tip{bottom:var(--lsh,0px)}body.ls-on #scaleleaf{max-height:calc(100vh - 4.4rem - var(--lsh,0px))}body.ls-on{padding-bottom:var(--lsh,0px)}
 body.ls-on :is(#halls,#windex,#chron,.exwin,.wstower,.ovl){bottom:var(--lsh,0px)}#livescore{visibility:visible!important}@media(max-width:760px){body.ls-on.hub-view .soundbtn{left:3.4rem}}
 #underrow .unbtns{flex-wrap:wrap}#underrow .unreps{display:grid;grid-template-columns:1fr 1fr}#underrow .unreps [data-rep=own]{grid-column:1/-1}
+/* build 1011: the shield above the card of a coat of arms */
+#results li.armed{--sw:min(56vw,14rem);--sw:min(56vw,14rem,31svh);position:relative;margin-top:calc(var(--sw)*1.19 + 1.5rem)}
+.armsh{position:absolute;left:50%;bottom:calc(100% + 1rem);width:var(--sw);margin-left:calc(var(--sw)/-2);filter:drop-shadow(0 6px 13px rgba(0,0,0,.6));pointer-events:none}
+.armsh svg{display:block;width:100%;height:auto;transform:none}
+.armsh .pf,.armsh .pb,.armsh .pc{transition:opacity .45s ease}.armsh .off{opacity:0}
+@media (prefers-reduced-motion:reduce){.armsh .pf,.armsh .pb,.armsh .pc{transition:none}}
 .wsdoor{display:none!important}</style>
 <style id="textures">
 /* ---- a little material: paper grain, vellum, ruled pages, staff lines, cloth and stone. All of it faint, and all of it off for high contrast ---- */
@@ -3436,7 +3442,7 @@ body.atrium-view #libname{padding-top:.45rem!important;padding-bottom:.45rem!imp
     <div class="more doorfoot" id="doorfoot"><button class="linkish anyshelf">❦ wander</button><button class="linkish" id="returnto" hidden aria-label="Return to the room last visited"></button></div>
     <div class="tiles" id="tilesB"></div>
   </div>
-  <p class="colophon">© 2026 Laxer’s Library of Fantastical Names<span> · Preview edition, December 2026 · Build 1010</span></p>
+  <p class="colophon">© 2026 Laxer’s Library of Fantastical Names<span> · Preview edition, December 2026 · Build 1011</span></p>
   <p class="colophon corr">This edition is a working draft. If you find an error, please tell Christopher; corrections are welcome.</p>
 </div>
 <div id="room" hidden><div class="roomshelves" id="roomshelves"></div></div>
@@ -8400,6 +8406,7 @@ function renderItem(item, container = results) {
   if (item.noEl) li.append(item.noEl);
   renderTitle(item);
   container.append(li);
+  if (container === results) try { hangShield(item); } catch (e) { console.error("shield", e); }
   syncStars();
 }
 
@@ -15327,7 +15334,7 @@ for (const start of [renderFavs]) {
 // at least twenty seconds of running, the page was most likely stopped by the system: the notes go to the Playtest's database (window.__runLog, kind "crash"), where Claude can read them,
 // and this visit begins with the music held, with a line from the Library and a button to have it again. Nothing here is visible otherwise.
 (function () {
-  const KEY = "laxer-flight-v1", BN = "1010";
+  const KEY = "laxer-flight-v1", BN = "1011";
   let prev = null; try { prev = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) {}
   // build 845: a page that reopens on a NEWER build was reloaded by an update (a new version published while it was open), not stopped by the system. That is not a crash: no note,
   // no held music. (Christopher, 5 Dec, saw "The Library lost its place" the minute build 844 was published.)
@@ -17812,6 +17819,144 @@ if (LIVE_SCORE) (() => {
   new MutationObserver(() => { if (box.inert) box.inert = false; if (box.getAttribute("aria-hidden") === "true") box.removeAttribute("aria-hidden"); }).observe(box, { attributes: true, attributeFilter: ["inert", "aria-hidden"] });      // the Examination and the game set the rest of the page aside; the score stays in use
   partsDraw(); show(S.on); setInterval(() => { if (S.on && Sound.on) wake(); }, 1000); window.__score = { get notes() { return notes; }, hold, words, get held() { return held; }, draw };
 })();
+// Build 1011 (Christopher: "I like A and D for the Blazon question"): every coat of arms is painted, and hangs above its card. The shield fills as its words arrive: the field with the first, the band with the band's colour, the beasts with the last.
+// The Library's own heraldry: a blazon in words in, a drawn shield out. Every beast is built on one skeleton with its own head, tail and proportions; seven poses.
+const ARMS = (() => {
+  const TINCT = { or: ["#d9ac4a", "#f0cd77"], argent: ["#dcd8cc", "#f4f1e8"], azure: ["#27477f", "#3b63a8"], gules: ["#8e2a28", "#b23f3a"], sable: ["#17161b", "#2e2c35"], vert: ["#28553a", "#3d7753"], purpure: ["#5a2f66", "#7b478a"] };
+  const f = n => (Math.round(n * 10) / 10), D = Math.PI / 180;
+  const dir = (a, r) => [-Math.cos(a * D) * r, -Math.sin(a * D) * r], add = (p, q) => [p[0] + q[0], p[1] + q[1]];      // 0 forward (to the left), 90 up
+  // a limb: a smooth line of changing width
+  function limb(pts, ws) {
+    const P = [], n = pts.length, at = i => pts[Math.max(0, Math.min(n - 1, i))];
+    for (let i = 0; i < n - 1; i++) for (let k = 0; k < 8; k++) { const t = k / 8, a = at(i - 1), b = at(i), c = at(i + 1), d = at(i + 2), q = j => 0.5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t * t * t), s = t * t * (3 - 2 * t); P.push([q(0), q(1), ws[i] + (ws[i + 1] - ws[i]) * s]); }
+    P.push([...at(n - 1), ws[n - 1]]); const L = [], R = [];
+    P.forEach((p, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], m = Math.hypot(dx, dy) || 1; L.push([p[0] - dy / m * p[2] / 2, p[1] + dx / m * p[2] / 2]); R.push([p[0] + dy / m * p[2] / 2, p[1] - dx / m * p[2] / 2]); });
+    const e = P[P.length - 1], s = P[0]; return "M" + L.map(p => f(p[0]) + "," + f(p[1])).join("L") + "A" + f(e[2] / 2) + "," + f(e[2] / 2) + " 0 0 0 " + f(R[R.length - 1][0]) + "," + f(R[R.length - 1][1]) + "L" + R.reverse().map(p => f(p[0]) + "," + f(p[1])).join("L") + "A" + f(s[2] / 2) + "," + f(s[2] / 2) + " 0 0 0 " + f(L[0][0]) + "," + f(L[0][1]) + "Z";
+  }
+  const ik = (A, B, a, b, bend) => { let dx = B[0] - A[0], dy = B[1] - A[1], d = Math.hypot(dx, dy); d = Math.max(0.01, Math.min(d, (a + b) * 0.999)); const c = (a * a + d * d - b * b) / (2 * a * d), t = Math.acos(Math.max(-1, Math.min(1, c))) * bend, u = Math.atan2(dy, dx) + t; return [A[0] + Math.cos(u) * a, A[1] + Math.sin(u) * a]; };
+  // L body length, h leg height, chest, waist, hip: widths; nk neck length, nw neck width; hs head size; lw leg width; foot: paw or hoof
+  const B = {
+    lion:    { L: 58, h: 40, chest: 27, waist: 15, hip: 21, nk: 15, nw: 20, hs: 0.98, lw: 9.5, foot: "claw", tail: "tuft" },
+    weasel:  { L: 70, h: 19, chest: 15, waist: 13, hip: 16, nk: 23, nw: 11.5, hs: 0.68, lw: 6, foot: "paw", tail: "brushlet" },
+    goat:    { L: 52, h: 38, chest: 25, waist: 20, hip: 20, nk: 21, nw: 13, hs: 0.82, lw: 6.5, foot: "hoof", tail: "flick" },
+    boar:    { L: 60, h: 27, chest: 34, waist: 26, hip: 25, nk: 10, nw: 29, hs: 1.08, lw: 7.5, foot: "hoof", tail: "curl" },
+    bear:    { L: 58, h: 33, chest: 33, waist: 29, hip: 32, nk: 14, nw: 24, hs: 0.92, lw: 13, foot: "claw", tail: "stub" },
+    stag:    { L: 54, h: 47, chest: 24, waist: 15, hip: 19, nk: 30, nw: 12, hs: 0.8, lw: 5.8, foot: "hoof", tail: "flick" },
+    unicorn: { L: 56, h: 46, chest: 25, waist: 16, hip: 21, nk: 30, nw: 15, hs: 0.95, lw: 6.8, foot: "hoof", tail: "tuft" },
+    hound:   { L: 56, h: 42, chest: 23, waist: 10.5, hip: 16, nk: 20, nw: 11, hs: 0.84, lw: 6.3, foot: "paw", tail: "whip" },
+    fox:     { L: 54, h: 29, chest: 19, waist: 13, hip: 16, nk: 14, nw: 13, hs: 0.88, lw: 5.8, foot: "paw", tail: "brush" },
+    badger:  { L: 58, h: 19, chest: 26, waist: 26, hip: 27, nk: 11, nw: 19, hs: 0.85, lw: 9.5, foot: "claw", tail: "stubby" },
+    rat:     { L: 54, h: 17, chest: 19, waist: 23, hip: 27, nk: 10, nw: 14, hs: 0.82, lw: 5.2, foot: "paw", tail: "long" }
+  };
+  // heads: to the left, the origin where the skull meets the neck. o: outline; b: laid behind; l: lines cut in the colour of the field; e: eye; x: laid over, with an edge
+  const HEAD = {
+    lion:    { o: "M4,-13C-6,-18 -16,-14 -19,-7L-28,-4C-33,-2 -33,3 -30,4L-23,5L-29,8C-28,13 -20,15 -12,15C-4,16 2,14 5,12Z", e: [-15, -5], l: "M-31,-1L-28,1M-9,-2C-7,3 -9,8 -13,10", x: "M-6,-14C-7,-21 0,-23 3,-17C3,-13 -1,-11 -3,-11Z" },
+    weasel:  { o: "M6,-8C0,-15 -12,-14 -19,-8C-28,-5 -34,-1 -34,3C-31,8 -22,8 -14,9C-6,12 0,11 6,10Z", e: [-19, -2], x: "M-8,-10C-9,-18 1,-19 2,-11C1,-7 -5,-6 -8,-10Z", l: "M-33,3L-24,5" },
+    goat:    { b: "M-9,-11C-9,-31 9,-44 30,-36C17,-35 6,-25 3,-9Z", o: "M7,-9C-1,-15 -11,-14 -15,-7L-31,5C-35,9 -32,14 -27,13L-15,11C-7,13 1,13 7,11ZM-26,12C-26,20 -23,27 -20,31C-17,24 -14,18 -13,10Z", e: [-14, -3], x: "M0,-7C8,-12 17,-11 20,-6C14,-2 5,-1 0,-3Z", l: "M-31,11L-25,9M-6,-20L0,-17M1,-29L6,-24M12,-35L14,-30" },
+    boar:    { o: "M10,-16C-3,-17 -14,-12 -21,-5L-36,1L-39,-2L-43,9L-38,11C-34,14 -22,15 -12,16C-2,18 5,18 10,15Z", e: [-14, -4], x: "M-4,-11C-5,-21 3,-28 9,-29C11,-21 9,-13 3,-8Z", l: "M-36,8C-30,10 -25,9 -21,7", t: "M-31,11C-37,6 -37,-3 -32,-8C-31,-1 -28,5 -23,8Z" },
+    bear:    { o: "M8,-14C-2,-19 -13,-16 -18,-8L-30,-4C-36,-2 -35,7 -30,9L-17,12C-9,15 1,17 8,15Z", e: [-15, -4], x: "M-7,-13C-9,-22 3,-23 4,-14C3,-10 -3,-9 -7,-13Z", l: "M-33,5C-28,7 -24,6 -20,4" },
+    stag:    { b: "", o: "M7,-9C0,-14 -9,-14 -14,-8L-31,5C-35,9 -32,14 -27,13L-15,11C-7,13 1,13 7,11Z", e: [-13, -3], x: "M1,-7C9,-14 19,-15 23,-10C17,-4 8,-1 2,-2Z", l: "M-32,11L-26,9", antler: ["M-5,-11C-2,-26 4,-34 2,-54", "M-3,-22C-12,-24 -18,-31 -19,-39", "M1,-34C-7,-38 -12,-45 -12,-54", "M3,-42C10,-47 14,-53 14,-61", "M1,-10C9,-22 19,-30 22,-47", "M14,-26C22,-29 28,-35 30,-43"] },
+    unicorn: { b: "M-14,-11L-52,-47L-7,-15Z", o: "M9,-13C0,-17 -9,-15 -13,-9L-30,8C-35,13 -31,19 -26,17L-14,11C-5,13 3,14 9,13ZM-24,16C-23,22 -20,26 -16,27C-16,21 -15,15 -13,11Z", e: [-12, -4], x: "M-4,-13C-3,-22 1,-27 5,-29C7,-22 5,-15 2,-10Z", l: "M-31,15L-26,13M-20,-17L-17,-22M-28,-25L-25,-29M-36,-33L-33,-36" },
+    hound:   { o: "M7,-9C-1,-15 -12,-14 -18,-8L-36,-4C-41,-3 -41,4 -37,5L-22,8C-14,12 -3,13 7,11Z", e: [-16, -4], x: "M-6,-10C1,-14 9,-9 10,2C10,10 6,15 2,16C-3,10 -8,0 -6,-10Z", l: "M-38,2L-25,4" },
+    fox:     { o: "M7,-9C0,-14 -8,-15 -14,-9C-20,-5 -26,-2 -38,2C-40,4 -38,7 -34,7L-20,9C-12,14 -2,15 7,12Z", e: [-15, -2], x: "M-7,-11C-8,-22 -5,-29 -1,-33C5,-27 8,-18 6,-9Z", l: "M-37,4L-26,5M-1,-25L0,-14" },
+    badger:  { o: "M8,-13C-3,-17 -13,-13 -20,-6L-35,-1C-39,1 -38,7 -34,8L-18,11C-8,14 1,15 8,14Z", e: [-17, -1], x: "M-2,-12C-3,-18 6,-19 7,-12C6,-9 1,-8 -2,-12Z", s: "M-32,0C-22,-7 -8,-9 8,-6L8,1C-8,-2 -20,0 -31,4Z", l: "" },
+    rat:     { o: "M7,-9C-2,-14 -13,-11 -20,-5C-28,-2 -36,2 -38,5C-37,9 -28,9 -18,9C-8,12 0,12 7,11Z", e: [-20, -1], x: "M-9,-9C-14,-21 2,-26 5,-13C5,-6 -4,-3 -9,-9Z", w: "M-33,6L-43,1M-33,7L-45,7M-33,8L-42,13" }
+  };
+  // a pose gives the hip, the shoulder, the neck, the head, and where each foot stands: n near, f far
+  const POSE = {
+    statant:  s => ({ H: [s.L * .5, -s.h - s.hip * .28], S: [-s.L * .5, -s.h - s.chest * .3], neck: 48, head: 4, ff: [[-s.L * .5 + 9, 0], 90], nf: [[-s.L * .5 - 3, 0], 90], fh: [[s.L * .5 + 2, 0], 1], nh: [[s.L * .5 + 13, 0], 1], tail: 1 }),
+    passant:  s => ({ H: [s.L * .5, -s.h - s.hip * .28], S: [-s.L * .5, -s.h - s.chest * .32], neck: 50, head: 4, ff: [[-s.L * .5 - s.h * .72 - 5, -s.h * .62], 0], nf: [[-s.L * .5 + 5, 0], 90], fh: [[s.L * .5 - 9, 0], 1], nh: [[s.L * .5 + 17, 0], 1], tail: 1 }),
+    couchant: s => ({ H: [s.L * .5, -s.hip * .5 - 1], S: [-s.L * .46, -s.chest * .52 - 2], neck: 62, head: 4, ff: [[-s.L * .5 - s.h * .72 - 7, -1], 0], nf: [[-s.L * .5 - s.h * .6 - 2, 0], 0], fh: null, nh: [[s.L * .5 - s.h * .28 - 9, 0], 2], tail: 2, low: 1 }),
+    dormant:  s => ({ H: [s.L * .5, -s.hip * .5 - 1], S: [-s.L * .46, -s.chest * .5], neck: 4, head: -9, ff: [[-s.L * .5 - s.h * .72 - 9, -1], 0], nf: [[-s.L * .5 - s.h * .62 - 5, 0], 0], fh: null, nh: [[s.L * .5 - s.h * .28 - 9, 0], 2], tail: 2, low: 1, sleep: 1 }),
+    sejant:   s => { const S = [-s.L * .3, -s.h - s.chest * .42], H = [s.L * .36, -s.hip * .52]; return { H, S, neck: 68, head: 4, ff: [[-s.L * .3 - 1, 0], 90], nf: [[-s.L * .3 - 10, 0], 90], fh: null, nh: [[s.L * .36 - s.h * .42 - 11, 0], 2], tail: 2, low: 1, arch: -4 }; },
+    rampant:  s => { const a = 58, H = [6, -s.h * .92 - s.hip * .3], S = add(H, dir(a, s.L * .98)); return { H, S, neck: 82, head: 6, ff: [add(S, dir(14, s.h * .98 + s.chest * .3)), 24], nf: [add(S, dir(-26, s.h * .86 + s.chest * .3)), -4], fh: [[H[0] - s.h * .6 - s.hip * .55, H[1] + s.h * .22], 3], nh: [[15, 0], 1], tail: 3, bow: 1 }; },
+    salient:  s => { const a = 40, H = [14, -s.h * .86 - s.hip * .3], S = add(H, dir(a, s.L)); return { H, S, neck: 62, head: 4, ff: [add(S, dir(4, s.h * .96 + s.chest * .3)), 12], nf: [add(S, dir(-16, s.h * .86 + s.chest * .3)), 0], fh: [[14, 0], 1], nh: [[28, 0], 1], tail: 3, bow: .7 }; }
+  };
+  function beast(name, pose, ink, field) {
+    const s = B[name], h = HEAD[name], p = POSE[pose](s), out = [], hoof = s.foot === "hoof", edge = `stroke="${field}" stroke-width="1.7" stroke-linejoin="round"`;
+    const put = (d, extra = edge) => out.push(`<path d="${d}" fill="${ink}" ${extra}/>`);
+    const paw = (at, a) => { const w = s.lw, t = dir(a, 1), n = [-t[1], t[0]], q = (x, y) => f(at[0] + t[0] * x + n[0] * y) + "," + f(at[1] + t[1] * x + n[1] * y);
+      if (hoof) return `M${q(-w * .55, -w * .5)}L${q(w * .75, -w * .62)}L${q(w * 1.0, w * .62)}L${q(-w * .55, w * .5)}Z`;
+      const k = s.foot === "claw" ? .75 : .35; let d = `M${q(-w * .4, -w * .55)}`; [-1, 0, 1].forEach(i => { const y = i * w * .42; d += `L${q(w * .7, y - w * .22)}Q${q(w * (1.15 + k), y - w * .05)} ${q(w * (1.0 + k), y + w * .16)}L${q(w * .75, y + w * .2)}`; }); return d + `L${q(-w * .4, w * .6)}Z`; };
+    const foot = (at, up) => hoof ? "" : "";
+    const melt = (A, r0, o) => { const c = add(A, o); out.push(`<circle cx="${f(c[0])}" cy="${f(c[1])}" r="${f(r0)}" fill="${ink}"/>`); };
+    const fore = (F, near) => { if (!F) return; const [T, a] = F, A = add(p.S, near ? [2, s.chest * .2] : [-2, s.chest * .16]), u = s.h * .56, w = s.lw, standing = a === 90, end = standing ? [T[0], T[1] - w * .45] : T, K = ik(A, end, u, u, p.low && !standing ? 1 : (standing ? -1 : 1)); put(limb([A, K, end], [w * (near ? 1.75 : 1.4), w * 1.02, w * .82])); if (near) melt(A, w * .95, dir(p.neck - 90 + (p.low ? 30 : 0), w * .55)); put(paw(end, standing ? 0 : (p.low ? 0 : a - 6)), ""); };
+    const hind = (F, near) => { if (!F) return; const [T, k] = F, w = s.lw, A = add(p.H, near ? [0, s.hip * .1] : [-3, s.hip * .08]);
+      if (k === 2) { const kn = [T[0] + w * .6, -s.hip * .5 - s.h * .08], fy = -w * .42; put(limb([add(A, [1, 0]), kn, [kn[0] + 3, -w * .9]], [s.hip * .96, s.hip * .62, w * 1.1])); melt(add(A, [3, 0]), s.hip * .47, [2, -s.hip * .1]); melt([A[0] - s.hip * .18, -s.hip * .34], s.hip * .3, [0, 0]); melt([(A[0] + T[0]) / 2 + 1, -w * 1.35], Math.max(w * .95, s.hip * .27), [0, 0]); put(limb([[A[0] + s.hip * .2, fy], [T[0], fy]], [w * .95, w * .85])); put(paw([T[0], fy], 0), ""); return; }
+      const e = k === 3 ? T : [T[0], T[1] - w * .45], m = s.h * .33, M = k === 3 ? add(e, [m * .72, -m * .7]) : add(e, [m * .28, -m * .96]), K = ik(A, M, s.h * .5, s.h * .42, 1); put(limb([A, K, M, e], [s.hip * (near ? .92 : .72), w * 1.45, w * .85, w * .82])); if (near) melt(A, s.hip * .5, add([0, -s.hip * .16], [s.hip * -.05, 0])); put(paw(e, k === 3 ? -18 : 0), ""); };
+    // tail
+    const R = add(p.H, p.tail === 3 ? [s.hip * .42, s.hip * .12] : [s.hip * .42, -s.hip * .22]), up = p.tail === 1 ? 1 : p.tail === 3 ? 1 : 0, T = (a, w) => limb(a.map(q => add(R, q)), w), g = p.tail === 2;
+    const y0 = -R[1];
+    ({ tuft() { const a = up ? [[-4, 0], [12, -2], [19, -16], [10, -32], [18, -46]] : [[-4, 0], [12, 4], [22, y0 - 6], [36, y0 - 8], [42, y0 - 18]], e = add(R, a[4]), v = up ? [1, -1] : [1, -1]; put(T(a, [5, 4, 3.4, 3.2, 3.4])); put(`M${f(e[0] - 4)},${f(e[1] + 5)}C${f(e[0] - 12)},${f(e[1] - 6)} ${f(e[0] - 5)},${f(e[1] - 12)} ${f(e[0] + 1)},${f(e[1] - 20)}C${f(e[0] + 3)},${f(e[1] - 13)} ${f(e[0] + 7)},${f(e[1] - 14)} ${f(e[0] + 13)},${f(e[1] - 14)}C${f(e[0] + 10)},${f(e[1] - 6)} ${f(e[0] + 9)},${f(e[1] + 3)} ${f(e[0] + 1)},${f(e[1] + 7)}Z`); },
+      brush() { put(T(up ? [[-5, 0], [14, 2], [30, -6], [38, -22], [34, -38]] : [[-5, 0], [12, y0 - 13], [30, y0 - 9], [46, y0 - 9], [58, y0 - 16]], [6, 12, 17, 13, 1.5])); },
+      brushlet() { put(T(up ? [[-5, 0], [10, 1], [22, -7], [28, -19]] : [[-5, 0], [10, y0 - 7], [24, y0 - 5], [37, y0 - 8]], [7, 7, 7, 1.5])); },
+      whip() { put(T(up ? [[-5, 0], [10, 0], [20, -12], [19, -30], [27, -38]] : [[-5, 0], [12, y0 - 5], [28, y0 - 3], [42, y0 - 9]], up ? [5, 4, 3.2, 2.6, 1] : [5, 4, 3, 1])); },
+      long() { put(T(up ? [[-6, 2], [10, 7], [24, 2], [28, -13], [18, -22], [26, -33]] : [[-6, 2], [10, y0 - 3], [24, y0 - 3], [35, y0 - 9], [31, y0 - 19]], up ? [5, 4, 3.4, 2.8, 2.2, 1] : [5, 4, 3.2, 2.4, 1])); },
+      curl() { const c = [add(R, [-3, 0]), add(R, [15, -8])]; out.push(`<path d="M${f(c[0][0])},${f(c[0][1])}q9,1 11,-6q0,-7 -6,-6q-5,3 0,8q6,4 12,-1" fill="none" stroke="${ink}" stroke-width="3" stroke-linecap="round"/>`); },
+      flick() { put(T([[-5, 2], [4, -4], [10, -13]], [8, 7, 1.5])); }, stub() { put(T([[-6, 2], [3, 3], [7, 7]], [9, 8, 4])); }, stubby() { put(T([[-6, 0], [6, 2], [16, 6]], [11, 9, 3])); } })[s.tail]();
+    hind(p.fh, 0); fore(p.ff, 0);
+    // trunk and neck, one piece
+    const mid = [(p.H[0] + p.S[0]) / 2, (p.H[1] + p.S[1]) / 2 + (p.arch || 0) * -.6 + (p.low ? 0 : 1)]; if (p.bow) { const n = dir(0, s.L * .07 * p.bow); mid[0] += n[0] * -1; mid[1] += s.L * .05 * p.bow; }
+    if (name === "weasel" && !p.low && !p.bow) mid[1] -= 5; const Z = 0, N0 = add(p.S, dir(p.neck - 20, s.chest * .12)), N = add(p.S, dir(p.neck, s.nk + s.chest * .3)), up2 = add(N0, dir(p.neck + 8, (s.nk + s.chest * .3) * .55));
+    const horse = name === "unicorn"; if (horse) { const m = []; for (let i = 0; i < 6; i++) { const t = i / 5, c = add(add(p.S, dir(p.neck, (s.nk + 6) * t + 2)), dir(p.neck - 90, -s.nw * .42)), q = dir(p.neck - 150, 1); m.push(`M${f(c[0])},${f(c[1] - 7)}C${f(c[0] + 8)},${f(c[1] - 8)} ${f(c[0] + 14)},${f(c[1] - 1)} ${f(c[0] + 17)},${f(c[1] + 8)}C${f(c[0] + 10)},${f(c[1] + 4)} ${f(c[0] + 4)},${f(c[1] + 6)} ${f(c[0] - 4)},${f(c[1] + 6)}Z`); } put(m.join("")); }
+    put(limb([add(p.H, [2, 0]), mid, p.S, up2, N], [s.hip * 1.02, s.waist * (p.low ? 1.18 : 1.1), s.chest, (s.nw + s.chest) * .5, s.nw]));
+    if (name === "boar") { const b = []; for (let i = 0; i < 9; i++) { const t = i / 8, c = [N[0] + (p.H[0] - N[0]) * t * .8, 0], a = t < .35 ? [N[0] + (p.S[0] - N[0]) * t / .35, N[1] + (p.S[1] - N[1]) * t / .35] : [p.S[0] + (p.H[0] - p.S[0]) * (t - .35) / .75, p.S[1] + (p.H[1] - p.S[1]) * (t - .35) / .75], n = dir(Math.atan2(-(p.S[1] - p.H[1]), -(p.S[0] - p.H[0])) / D + 90, 1), w = t < .35 ? s.nw * .47 : s.chest * .48 - (t - .35) * 5, q = [a[0] + n[0] * w, a[1] + n[1] * w], u = dir(Math.atan2(-(p.S[1] - p.H[1]), -(p.S[0] - p.H[0])) / D + 122, 8); b.push(`M${f(q[0] - 4)},${f(q[1] + 2)}L${f(q[0] + u[0])},${f(q[1] + u[1])}L${f(q[0] + 4)},${f(q[1] + 2)}Z`); } put(b.join(""), ""); }
+    const at = `transform="translate(${f(N[0])},${f(N[1])}) rotate(${f(-p.head)}) scale(${s.hs})"`;
+    const mane = () => { const c = [N[0] + 1, N[1] + 5], m = []; const lock = (a, r, l, w) => { const q = add(c, dir(a, r)), t = add(c, dir(a - 16, r + l)), l1 = add(c, dir(a + w, r)), l2 = add(c, dir(a - w, r)); m.push(`M${f(l1[0])},${f(l1[1])}Q${f(add(c, dir(a + w * .5, r + l * .8))[0])},${f(add(c, dir(a + w * .5, r + l * .8))[1])} ${f(t[0])},${f(t[1])}Q${f(add(c, dir(a - w * .7, r + l * .35))[0])},${f(add(c, dir(a - w * .7, r + l * .35))[1])} ${f(l2[0])},${f(l2[1])}Z`); }; for (let a = 78; a <= (p.sleep ? 205 : 292); a += 23) lock(a, 13, 14, 17); put(m.join("") + `M${f(c[0] - 16)},${f(c[1])}a16,16 0 1 0 32,0a16,16 0 1 0 -32,0Z`, ""); const m2 = m.splice(0); for (let a = 88; a <= (p.sleep ? 200 : 285); a += 28) lock(a, 5, 13, 13); out.push(`<path d="${m.join("")}" fill="none" stroke="${field}" stroke-width="1.1" stroke-linejoin="round"/>`); };
+    if (name === "lion") mane();
+    if (h.antler) out.push(`<g ${at} fill="none" stroke="${ink}" stroke-width="4.4" stroke-linecap="round">${h.antler.map(d => `<path d="${d}"/>`).join("")}</g>`);
+    out.push(`<g ${at}>${h.b ? `<path d="${h.b}" fill="${ink}"/>` : ""}<path d="${h.o}" fill="${ink}"/>${h.s ? `<path d="${h.s}" fill="${field}"/>` : ""}${h.w ? `<path d="${h.w}" fill="none" stroke="${ink}" stroke-width="1.1"/>` : ""}${h.l ? `<path d="${h.l}" fill="none" stroke="${field}" stroke-width="1.7" stroke-linecap="round"/>` : ""}${h.x ? `<path d="${h.x}" fill="${ink}" ${edge}/>` : ""}${h.t ? `<path d="${h.t}" fill="${ink}" stroke="${field}" stroke-width="1.4"/>` : ""}${p.sleep ? `<path d="M${h.e[0] - 3.5},${h.e[1]}q3.500,3 7,0" fill="none" stroke="${name === "badger" ? ink : field}" stroke-width="1.8" stroke-linecap="round"/>` : `<circle cx="${h.e[0]}" cy="${h.e[1]}" r="2.300" fill="${name === "badger" ? ink : field}"/>`}</g>`);
+    hind(p.nh, 1); fore(p.nf, 1);
+    return out.join("");
+  }
+  const THING = (ink, field) => { const c = `stroke="${field}" stroke-width="1.6" stroke-linecap="round" fill="none"`, p = d => `<path d="${d}" fill="${ink}"/>`, l = d => `<path d="${d}" ${c}/>`; return {
+    bell: p("M-3,-30a4,4 0 1 1 6,0L4,-25C16,-22 17,-8 19,4C20,10 24,13 27,17L-27,17C-24,13 -20,10 -19,4C-17,-8 -16,-22 -4,-25ZM-7,20a7,7 0 0 0 14,0Z") + l("M-22,11H22M-17,-4H17"),
+    candle: p("M0,-38C7,-30 8,-24 5,-20C3,-17 -3,-17 -5,-20C-8,-24 -5,-30 0,-38ZM-7,-13C-4,-15 4,-15 7,-13L7,18L-7,18ZM-18,20H18C18,26 12,30 6,30L-6,30C-12,30 -18,26 -18,20ZM17,20C28,17 30,29 19,29L16,26C24,27 23,20 17,23Z") + l("M0,-17V-12M3,-12C3,-4 -1,-6 -1,2"),
+    skull: p("M0,-30C19,-30 27,-17 24,-3C23,3 18,5 16,9L15,16L-15,16L-16,9C-18,5 -23,3 -24,-3C-27,-17 -19,-30 0,-30ZM-13,18H13L11,28L-11,28Z") + `<path d="M-16,-5C-16,-13 -4,-12 -4,-4C-5,3 -15,4 -16,-5ZM16,-5C16,-13 4,-12 4,-4C5,3 15,4 16,-5ZM0,2L4,10L-4,10Z" fill="${field}"/>` + l("M-6,18V25M0,18V26M6,18V25"),
+    key: p("M0,-34a12,12 0 1 1 -.01,0ZM-3.500,-12H3.500V31H-3.500ZM3,14H16V20H12V24H16V31H3Z") + `<circle cy="-22" r="5.500" fill="${field}"/>` + l("M-5,-7H5"),
+    owl: p("M-15,-31C-10,-26 -5,-27 0,-27C5,-27 10,-26 15,-31C19,-22 18,-15 17,-10C23,2 19,18 8,26L3,36L-3,36L-8,26C-19,18 -23,2 -17,-10C-18,-15 -19,-22 -15,-31ZM-13,27L-4,27L-5,32L-13,32ZM4,27L13,27L13,32L5,32Z") + `<circle cx="-7" cy="-16" r="5.800" fill="${field}"/><circle cx="7" cy="-16" r="5.800" fill="${field}"/><circle cx="-7" cy="-16" r="2.500" fill="${ink}"/><circle cx="7" cy="-16" r="2.500" fill="${ink}"/><path d="M0,-13L3,-7L0,-4L-3,-7Z" fill="${field}"/>` + l("M-13,-1C-15,9 -11,18 -5,23M13,-1C15,9 11,18 5,23M-5,3q2.500,3 5,0q2.500,3 5,0M-5,10q2.500,3 5,0q2.500,3 5,0"),
+    toad: p("M-14,-14C-16,-23 -5,-24 -4,-17L4,-17C5,-24 16,-23 14,-14C19,-9 21,-2 20,5C28,3 32,9 30,16C29,21 27,23 33,26L18,26C20,22 21,18 18,15C14,21 7,24 0,24C-7,24 -14,21 -18,15C-21,18 -20,22 -18,26L-33,26C-27,23 -29,21 -30,16C-32,9 -28,3 -20,5C-21,-2 -19,-9 -14,-14Z") + `<circle cx="-9.500" cy="-17" r="2.200" fill="${field}"/><circle cx="9.500" cy="-17" r="2.200" fill="${field}"/><circle cx="-7" cy="3" r="2" fill="${field}"/><circle cx="6" cy="0" r="1.700" fill="${field}"/><circle cx="2" cy="11" r="2.200" fill="${field}"/>` + l("M-10,-8C-4,-4 4,-4 10,-8") }; };
+  const BOX = {};      // the size of each figure, measured once by the browser
+  function measure(inner, key) { if (BOX[key]) return BOX[key]; const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); s.setAttribute("style", "position:absolute;width:0;height:0;overflow:visible;visibility:hidden"); s.innerHTML = "<g>" + inner + "</g>"; document.body.append(s); const b = s.firstChild.getBBox(); s.remove(); return BOX[key] = [b.x, b.y, b.width, b.height]; }
+  const fit = (inner, key, cx, cy, w, h) => { const b = measure(inner, key), k = Math.min(w / b[2], h / b[3]); return `<g transform="translate(${f(cx - (b[0] + b[2] / 2) * k)},${f(cy - (b[1] + b[3] / 2) * k)}) scale(${k.toFixed(3)})">${inner}</g>`; };
+  const SH = "M4,4H96V54C96,86 72,105 50,115C28,105 4,86 4,54Z";
+  const BAND = { bend: "M-6,2L14,-14L112,86L92,104Z", fess: "M0,41H100V67H0Z", pale: "M36,0H64V120H36Z", saltire: "M-8,8L9,-10L50,37L91,-10L108,8L64,56L108,104L91,122L50,75L9,122L-8,104L36,56Z", chevron: "M50,33L104,85V110L50,58L-4,110V85Z", chevron3: "M50,42L104,88V106L50,60L-4,106V88Z", fess3: "M0,45H100V63H0Z" };
+  let id = 0;
+  // the engraver's way: each colour has had its own lines since about 1630
+  const HATCH = (t, k, ink, bg) => { const p = (w, h, d) => `<pattern id="${k}" width="${w}" height="${h}" patternUnits="userSpaceOnUse"><rect width="${w}" height="${h}" fill="${bg}"/><path d="${d}" stroke="${ink}" stroke-width=".55" fill="none"/></pattern>`; return ({ azure: p(4, 2.4, "M0,1.200H4"), gules: p(2.4, 4, "M1.200,0V4"), sable: p(2.2, 2.2, "M0,1.100H2.200M1.100,0V2.200"), vert: p(3.2, 3.2, "M-.8,-.8L4,4M-.8,2.400L.8,4M2.400,-.8L4,.8"), purpure: p(3.2, 3.2, "M4,-.8L-.8,4M.8,-.8L-.8,.8M4,2.400L2.400,4"), argent: `<pattern id="${k}" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="4" fill="${bg}"/></pattern>`, or: `<pattern id="${k}" width="4.400" height="4.400" patternUnits="userSpaceOnUse"><rect width="4.400" height="4.400" fill="${bg}"/><circle cx="1.100" cy="1.100" r=".5" fill="${ink}"/><circle cx="3.300" cy="3.300" r=".5" fill="${ink}"/></pattern>` })[t]; };
+  function parse(b) {
+    const t = b.toLowerCase().replace(/[^a-z, ]/g, ""), m = t.match(/^(\w+), (.*)$/), field = m[1]; let r = m[2], x;
+    if ((x = r.match(/^an? (chevron|fess) (\w+) between three (\w+) (\w+)$/))) return { field, band: x[1], bt: x[2], three: x[3], tt: x[4] };
+    if ((x = r.match(/^three (\w+) (\w+)$/))) return { field, three: x[1], tt: x[2] };
+    if ((x = r.match(/^an? (\w+) (\w+)$/)) && BAND[x[1]]) return { field, band: x[1], bt: x[2] };
+    if ((x = r.match(/^an? (\w+) (\w+) (\w+)$/))) return { field, beast: x[1], pose: x[2], tt: x[3] }; return null;
+  }
+  const one = w => ({ foxes: "fox" })[w] || w.replace(/s$/, "");
+  function draw(blazon, style = "paint", o = {}) {
+    const q = parse(blazon); if (!q) return ""; const k = "a" + (++id), defs = [], line = o.line || "#d8c79a", bg = o.bg || "#17150f", used = {};
+    const col = (t, part) => { if (style === "engrave") { const n = k + t; if (!used[n]) { used[n] = 1; defs.push(HATCH(t, n, line, bg)); } return `url(#${n})`; } return part === "ink" ? TINCT[t][1] : TINCT[t][0]; };
+    const cut = style === "engrave" ? line : TINCT[q.field][0], Eng = style === "engrave";
+    const fig = (name, pose, t, cx, cy, w, h) => { const ink = Eng ? (/(or|argent)/.test(t) ? line : line) : (/(or|argent)/.test(t) ? TINCT[t][1] : TINCT[t][0]), fieldInk = Eng ? bg : TINCT[q.field][0]; const inner = B[name] ? beast(name, pose, ink, fieldInk) : THING(ink, fieldInk)[name]; return fit(inner, name + (pose || ""), cx, cy, w, h); };
+    let s = `<g class="pf"><path d="${SH}" fill="${col(q.field)}"/></g>`;
+    if (q.band) s += `<g class="pb"><path d="${BAND[q.three ? q.band + "3" : q.band]}" fill="${col(q.bt, "ink")}" ${Eng ? `stroke="${line}" stroke-width=".9"` : `stroke="rgba(0,0,0,.35)" stroke-width=".7"`}/></g>`; s += `<g class="pc">`;
+    if (q.beast) s += fig(q.beast, q.pose, q.tt, 50, /rampant|salient|sejant/.test(q.pose) ? 53 : 50, /rampant|salient/.test(q.pose) ? 73 : q.pose === "sejant" ? 70 : 80, /rampant|salient|sejant/.test(q.pose) ? 82 : 62);
+    if (q.three) { const n = one(q.three), wide = !!B[n], pose = wide ? "statant" : ""; if (q.band === "chevron") [[23, 28], [77, 28], [50, 86]].forEach(([x, y]) => s += fig(n, pose, q.tt, x, y, wide ? 31 : 25, 25)); else if (q.band) [[27, 25], [73, 25], [50, 84]].forEach(([x, y]) => s += fig(n, pose, q.tt, x, y, wide ? 34 : 28, 28)); else [[29.5, 32], [70.5, 32], [50, 77]].forEach(([x, y]) => s += fig(n, pose, q.tt, x, y, wide ? 36 : 34, 36)); }
+    s += "</g>"; const sheen = Eng ? "" : `<path d="${SH}" fill="url(#${k}s)"/>`; if (!Eng) defs.push(`<radialGradient id="${k}s" cx=".32" cy=".2" r="1"><stop offset="0" stop-color="#fff" stop-opacity=".2"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".38"/></radialGradient>`);
+    return `<svg viewBox="0 0 100 119" role="img" aria-label="${blazon}"><defs>${defs.join("")}<clipPath id="${k}c"><path d="${SH}"/></clipPath></defs><g clip-path="url(#${k}c)">${s}${sheen}</g><path d="${SH}" fill="none" stroke="${Eng ? line : o.rim || "#b79a5c"}" stroke-width="${Eng ? 1.6 : 2}"/></svg>`;
+  }
+  return { draw, parse, beasts: Object.keys(B), poses: Object.keys(POSE), things: ["owl", "toad", "bell", "candle", "skull", "key"] };
+})();
+
+function hangShield(item) {
+  if (shelfId !== "arms" || !item.li || !item.titleEl) return; const li = item.li, old = li.querySelector(".armsh"); if (old) old.remove(); li.classList.remove("armed");
+  const text = () => item.titleEl.textContent.replace(/\s+/g, " ").trim(), q = ARMS.parse(text()); if (!q) return;
+  const d = document.createElement("div"); d.className = "armsh"; d.setAttribute("aria-hidden", "true"); d.innerHTML = ARMS.draw(text(), "paint"); li.prepend(d); li.classList.add("armed");
+  const words = () => [...item.titleEl.querySelectorAll(".word")], isT = w => /^(or|argent|azure|gules|sable|vert|purpure)$/i.test(w.textContent.trim());
+  const sync = () => { const W = words(), up = w => w && !w.classList.contains("hush"), T = W.filter(isT), on = (c, v) => { const e = d.querySelector(c); if (e) e.classList.toggle("off", !v); }; on(".pf", up(W[0])); on(".pb", up(T[1])); on(".pc", W.length && W.every(up)); };
+  sync(); new MutationObserver(sync).observe(item.titleEl, { subtree: true, attributes: true, attributeFilter: ["class"] });
+}
+// after a press, the page moves just enough that the whole card can be read, and never so far that the button leaves the screen
+document.getElementById("go").addEventListener("click", () => { if (shelfId === "arms") setTimeout(() => { const li = document.querySelector("#results li.armed"), g = document.getElementById("go"); if (!li) return; const ls = document.getElementById("livescore"), foot = ls && !ls.hidden && ls.offsetHeight ? ls.getBoundingClientRect().top : innerHeight, over = li.getBoundingClientRect().bottom + 66 - foot, room = g.getBoundingClientRect().top - 10, by = Math.min(over, room); if (by > 4) scrollBy({ top: by, behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" }); }, 90); });
 </script>
 <script>
 // ---- the music made faintly visible: a word that glows, a ladder of the scale, rings from the seal ----
@@ -19069,7 +19214,7 @@ if (EXAM_MODE) {
   const qhash = t => { let h = 5381; for (let i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0; return h.toString(36); };
   const nqid = (k, q) => "nq:" + k + ":" + qhash(String(q));
   const qdBand = key => { const d = (EXTRAS.qdiff || {})[key]; if (!d || d[0] < QD.min) return null; return d[1] < QD.bands[0] ? "hard" : d[1] > QD.bands[1] ? "easy" : "mid"; };
-  const qlogExam = (q, ok, ms) => { try { const r = { b: +"1010" || 0, qid: q.id || ("Exam." + q.kind + ":" + qhash(String(q.q))), kid: q.kid || ("Exam." + q.kind), art: "Exam", lv: ({ E: 1, M: 2, H: 3 })[q.lv] || 0, paper: daily ? "daily" : paper ? "set" : curTheme ? "theme" : sitLv, open: !!q.opened, helped: q.helped || "", y: String(q.pick == null ? "" : q.pick).slice(0, 140), ok: !!ok, k: (q.opts || []).length, n: (q.opts || []).length, timed: EXMODE() === "viva", ms: Math.round(ms || 0), hinted: !!q.hinted, from: "exam", fixed: !!q.fixed, at: Date.now(), q: String(q.q).slice(0, 220), right: String(q.right).slice(0, 140) };
+  const qlogExam = (q, ok, ms) => { try { const r = { b: +"1011" || 0, qid: q.id || ("Exam." + q.kind + ":" + qhash(String(q.q))), kid: q.kid || ("Exam." + q.kind), art: "Exam", lv: ({ E: 1, M: 2, H: 3 })[q.lv] || 0, paper: daily ? "daily" : paper ? "set" : curTheme ? "theme" : sitLv, open: !!q.opened, helped: q.helped || "", y: String(q.pick == null ? "" : q.pick).slice(0, 140), ok: !!ok, k: (q.opts || []).length, n: (q.opts || []).length, timed: EXMODE() === "viva", ms: Math.round(ms || 0), hinted: !!q.hinted, from: "exam", fixed: !!q.fixed, at: Date.now(), q: String(q.q).slice(0, 220), right: String(q.right).slice(0, 140) };
       const L = JSON.parse(localStorage.getItem("gram_qlog_v1") || "[]"); L.push(r); localStorage.setItem("gram_qlog_v1", JSON.stringify(L.slice(-3000))); if (window.__hallsLog) window.__hallsLog([r]); } catch (e) {} };
   /* THE PAGE OF HOW HARD EACH QUESTION IS (build 785; Playtest): from this build's table, this device's answers, or everyone's answers read now (the owner only).
      The same sums as tools/qdiff.py and hqStats: guess-corrected, pulled to the level until answers are enough; the author's own answers count half, or not at all. */
@@ -19234,15 +19379,15 @@ if (EXAM_MODE) {
   const eload = () => { try { const a = JSON.parse(localStorage.getItem(EK) || "[]"); return Array.isArray(a) ? a.filter(e => e && e.q && Array.isArray(e.q.opts) && e.q.opts.includes(e.q.right) && !/^(Odd one out|Shelving|Name that mode|Which came first)$/.test(e.q.kind || "")) : [];   /* build 779: errata of the removed kinds are let go */ } catch (e) { return []; } }   /* build 768: a damaged erratum (no question, or an answer not among its own options) is let go */, esave = a => { try { localStorage.setItem(EK, JSON.stringify(a.slice(-80))); } catch (e) {} };
   const eslim = q => ({ kind: q.kind, q: q.q, right: q.right, opts: q.opts.slice(), why: q.why || "", ok: q.ok || "Rightly.", no: q.no || "", pg: q.pg || "", mean: q.mean || "", optnames: !!q.optnames, optWhy: q.optWhy || undefined });
   const errataNote = (q, ok) => { if (!q || q.play || !q.opts || typeof q.q !== "string") return; const E = eload(), i = E.findIndex(e => e.k === q.q), now = Date.now();
-    if (!ok) { const rec = { k: q.q, q: eslim(q), box: 0, due: now, b: +"1010" || 0 }; if (i >= 0) E[i] = rec; else E.push(rec); esave(E); return; }
+    if (!ok) { const rec = { k: q.q, q: eslim(q), box: 0, due: now, b: +"1011" || 0 }; if (i >= 0) E[i] = rec; else E.push(rec); esave(E); return; }
     if (i < 0) return; const e = E[i]; if (!erratum && e.due > now) return; e.box++; if (e.box >= ERRDAYS.length) E.splice(i, 1); else e.due = now + ERRDAYS[e.box] * DAY; esave(E); };
   const errataDue = () => { const now = Date.now(); return eload().filter(e => e.due <= now).sort((a, b) => a.due - b.due); };
   // practice and papers draw from any kinds, any number
   const composeK = (keys, n) => { const kinds = keys.filter(k => mk[k]), out = []; for (let j = 0; j < n * 3 && out.length < n && kinds.length; j++) { const f = j < kinds.length ? shuf(kinds)[0] : kinds[rnd(kinds.length)]; let q = null; for (let i = 0; i < 25 && !q; i++) { try { q = mk[f](); } catch (e) { q = null; } if (q && out.some(o => o.q === q.q || (q.id && o.id === q.id))) q = null; /* build 755: a templated question counts once however it is worded */ } if (q) out.push(q); } return out; };
   // SET PAPERS: a teacher (or anyone) chooses the themes, the length and the manner; the paper is a short code, the same questions for whoever sits it. #paper-<seed>-<themes>-<n><v|r>
   const THK = Object.keys(THEMES);
-  const paperMake = (themes, n, viva) => { const seed = Math.floor(Math.random() * 36 ** 4).toString(36).padStart(4, "0"); let bits = 0; themes.forEach(t => { const i = THK.indexOf(t); if (i >= 0) bits |= 1 << i; }); return "paper-" + seed + "-" + bits.toString(36) + "-" + n + (viva ? "v" : "r") + "-" + (+"1010" || 0); };   /* build 770 (Christopher): the code carries the build it was set on */
-  const paperRead = code => { const m = /^paper-([0-9a-z]{4})-([0-9a-z]+)-(\d{1,2})([vr])(?:-(\d{1,5}))?$/.exec(String(code || "").trim().toLowerCase().replace(/^#/, "")); if (!m) return null; const bits = parseInt(m[2], 36), themes = THK.filter((t, i) => bits & (1 << i)), n = Math.max(3, Math.min(12, +m[3])); if (!themes.length) return null; const bn = +"1010" || 0, made = m[5] ? +m[5] : 0; return { code: m[0], themes, n, viva: m[4] === "v", made, stale: !!bn && made !== bn }; };   /* a paper set on another build (or before 770) may draw different questions */
+  const paperMake = (themes, n, viva) => { const seed = Math.floor(Math.random() * 36 ** 4).toString(36).padStart(4, "0"); let bits = 0; themes.forEach(t => { const i = THK.indexOf(t); if (i >= 0) bits |= 1 << i; }); return "paper-" + seed + "-" + bits.toString(36) + "-" + n + (viva ? "v" : "r") + "-" + (+"1011" || 0); };   /* build 770 (Christopher): the code carries the build it was set on */
+  const paperRead = code => { const m = /^paper-([0-9a-z]{4})-([0-9a-z]+)-(\d{1,2})([vr])(?:-(\d{1,5}))?$/.exec(String(code || "").trim().toLowerCase().replace(/^#/, "")); if (!m) return null; const bits = parseInt(m[2], 36), themes = THK.filter((t, i) => bits & (1 << i)), n = Math.max(3, Math.min(12, +m[3])); if (!themes.length) return null; const bn = +"1011" || 0, made = m[5] ? +m[5] : 0; return { code: m[0], themes, n, viva: m[4] === "v", made, stale: !!bn && made !== bn }; };   /* a paper set on another build (or before 770) may draw different questions */
   let paper = null, erratum = false, practice = null, modeOver = null;
   const sitLabel = () => daily ? "The Daily Examination" : paper ? "Set paper " + paper.code.replace(/^paper-/, "") + (paper.stale ? (paper.made ? " (set on build " + paper.made + "; some questions may differ)" : " (set on an earlier build; some questions may differ)") : "") : erratum ? "The Errata" : practice ? "Practice: " + practice : curTheme ? "The Examination of " + THEMES[curTheme][0] : sitLv !== "scholar" ? "The Examination, " + (sitLv === "easy" ? "an Easy" : "a Master's") + " paper" : "";
   // THE MAP OF MASTERY: every kind of question, and how you have fared at it; a kind can be practised on its own
@@ -19607,7 +19752,7 @@ if (EXAM_MODE) {
       mutate(cur); const ks = Object.keys(cur.days || {}).sort(); ks.slice(0, Math.max(0, ks.length - 60)).forEach(k => { delete cur.days[k].a; });      // the answers of the last sixty days are kept; the scores for good
       try { await DT.db.doc("daily/" + DT.me).set(cur); DT.ro = false; } catch (e) { DT.ro = true; return false; }
       const R = DT.rows || (DT.rows = []), i = R.findIndex(r => r.id === DT.me); if (i >= 0) R[i] = Object.assign({ id: DT.me }, cur); else R.push(Object.assign({ id: DT.me }, cur)); return true; }); return DT.q; };
-  const dtSave = (day, rec) => dtWrite(cur => { cur.days = cur.days || {}; if (!cur.days[day]) cur.days[day] = rec; cur.build = "1010"; });
+  const dtSave = (day, rec) => dtWrite(cur => { cur.days = cur.days || {}; if (!cur.days[day]) cur.days[day] = rec; cur.build = "1011"; });
   const dtName = r => (r && String(r.name || "").trim().slice(0, 30)) || (r && r.id === DT.me ? "You" : "A reader");
   const dtPrev = k => { const d = new Date(k + "T12:00"); d.setDate(d.getDate() - 1); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
   const dtStreak = r => { const D = (r && r.days) || {}; let k = dayKey(); if (!D[k]) k = dtPrev(k); let n = 0; while (D[k]) { n++; k = dtPrev(k); } return n; };
@@ -22213,7 +22358,7 @@ function openAdv() {
 // ---- A NOTE FOR CHRISTOPHER (build 645): in the Playtest and Preview editions, a small button sends a note with the build, the edition and where the reader is.
 // Notes go to the artifact's own database (notes/<viewer id>/items), readable only by the owner; where that is not available (signed out, a public link), the note is copied for pasting into a message.
 (function () {
-  const ED = "Preview", BN = "1010"; if (!ED || ED.charAt(0) === "@") return;
+  const ED = "Preview", BN = "1011"; if (!ED || ED.charAt(0) === "@") return;
   const where = () => { try { const hb = document.getElementById("halls"); if (hb && !hb.hidden && window.Gramarye && Gramarye.__h && Gramarye.__h.H) { const H = Gramarye.__h.H, n = H.nodes && H.nodes[H.at]; return "Gramarye: " + H.screen + (H.hero ? " · " + H.hero.name : "") + (n && n.place ? " · " + n.place : "") + (H.hero ? " · light " + H.hero.candle : "") + (H.foe ? " · foe " + H.foe.name : ""); }
     const gm = document.getElementById("gmcard"); if (gm && gm.offsetParent) return "Gramarye: start screen"; const ch = document.getElementById("chron"); if (ch && !ch.hidden) return "The Chronicle";
     const t = document.getElementById("pagetitle"); return "Library: " + ((t && (t.innerText || t.textContent).replace(/[❦❧]/g, "").replace(/\s+/g, " ").trim()) || "home"); } catch (e) { return "unknown"; } };
@@ -22421,7 +22566,7 @@ function openAdv() {
   document.addEventListener("keydown", e => { if (open && e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); close(); return; } const hb = H$("halls"); if (!hb || hb.hidden || e.ctrlKey || e.metaKey || e.altKey) return; const t = e.target; if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return; if ((e.key === "l" || e.key === "L") && !open) { e.preventDefault(); history(); } }, true);
 })();
 // ---- RUN SUMMARIES (build 662, AAA 17): in the Playtest and Preview, the end of each descent writes a short summary (no names, no text typed by the player) to the artifact's database: runs/<viewer id>/items/<time>. Read back with ArtifactData.
-(function () { const ED = "Preview", BN = "1010"; window.__examLog = async rec => { if (!ED || ED.charAt(0) === "@") return; try { if (!(window.claude && claude.use)) return; const db = await claude.use("db"), user = await claude.use("user"); if (!db || !user) return; const id = await user.id(), at = Date.now(); try { await db.doc("exam/" + id).set({ last: at, build: BN }); } catch (e) {} await db.collection("exam/" + id + "/items").doc(String(at)).set(Object.assign({ at, build: BN, edition: ED }, rec)); } catch (e) {} };
+(function () { const ED = "Preview", BN = "1011"; window.__examLog = async rec => { if (!ED || ED.charAt(0) === "@") return; try { if (!(window.claude && claude.use)) return; const db = await claude.use("db"), user = await claude.use("user"); if (!db || !user) return; const id = await user.id(), at = Date.now(); try { await db.doc("exam/" + id).set({ last: at, build: BN }); } catch (e) {} await db.collection("exam/" + id + "/items").doc(String(at)).set(Object.assign({ at, build: BN, edition: ED }, rec)); } catch (e) {} };
   /* build 785 (questions that grade themselves): every answer is sent as it is given. A page visit keeps one document of its answers (rewritten whole with each answer,
      one write at a time, a new document after 400), so nothing waits for the page to close and the database is not filled one document an answer. The Library edition sends too. */
   const HS = { id: String(Date.now()), list: [], q: Promise.resolve(), first: true };
@@ -22452,7 +22597,7 @@ function openAdv() {
   const open = () => { if (box) { box.remove(); box = null; clearInterval(timer); return; }
     box = document.createElement("div"); box.id = "sndmeter"; box.setAttribute("role", "status"); box.innerHTML = '<div><b>Sound meter</b> · voices <span style="color:#ffd06a">━</span> level <span style="color:#7ac0ff">━</span></div><canvas></canvas><div class="t"></div><div class="r"><button type="button" data-k="copy">Copy</button><button type="button" data-k="x">Close</button></div>';
     document.body.append(box); cv = box.querySelector("canvas"); txt = box.querySelector(".t");
-    box.addEventListener("click", e => { const k = e.target.dataset && e.target.dataset.k; if (k === "x") open(); if (k === "copy") { const last = hist[hist.length - 1] || {}, mx = hist.reduce((a, h) => ({ live: Math.max(a.live, h.live), peak: Math.max(a.peak, h.peak) }), { live: 0, peak: 0 }); const s = "Sound meter, build 1010, " + new Date().toLocaleString() + "\n" + JSON.stringify(last) + "\nlast minute: most voices " + mx.live + ", highest peak " + mx.peak.toFixed(2) + "\nvoices by quarter-second: " + hist.map(h => h.live).join(","); try { navigator.clipboard.writeText(s).then(() => { e.target.textContent = "Copied"; }, () => { e.target.textContent = "Couldn’t copy"; }); } catch (err) { e.target.textContent = "Couldn’t copy"; } } });
+    box.addEventListener("click", e => { const k = e.target.dataset && e.target.dataset.k; if (k === "x") open(); if (k === "copy") { const last = hist[hist.length - 1] || {}, mx = hist.reduce((a, h) => ({ live: Math.max(a.live, h.live), peak: Math.max(a.peak, h.peak) }), { live: 0, peak: 0 }); const s = "Sound meter, build 1011, " + new Date().toLocaleString() + "\n" + JSON.stringify(last) + "\nlast minute: most voices " + mx.live + ", highest peak " + mx.peak.toFixed(2) + "\nvoices by quarter-second: " + hist.map(h => h.live).join(","); try { navigator.clipboard.writeText(s).then(() => { e.target.textContent = "Copied"; }, () => { e.target.textContent = "Couldn’t copy"; }); } catch (err) { e.target.textContent = "Couldn’t copy"; } } });
     draw(); timer = setInterval(draw, 250); };
   window.__soundMeter = open;
   document.addEventListener("keydown", e => { if (e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey && (e.key === "M" || e.key === "m")) { const t = e.target; if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return; open(); } });
