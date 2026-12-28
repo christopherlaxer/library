@@ -3442,7 +3442,7 @@ body.atrium-view #libname{padding-top:.45rem!important;padding-bottom:.45rem!imp
     <div class="more doorfoot" id="doorfoot"><button class="linkish anyshelf">❦ wander</button><button class="linkish" id="returnto" hidden aria-label="Return to the room last visited"></button></div>
     <div class="tiles" id="tilesB"></div>
   </div>
-  <p class="colophon">© 2026 Laxer’s Library of Fantastical Names<span> · Preview edition, December 2026 · Build 1038</span></p>
+  <p class="colophon">© 2026 Laxer’s Library of Fantastical Names<span> · Preview edition, December 2026 · Build 1039</span></p>
   <p class="colophon corr">This edition is a working draft. If you find an error, please tell Christopher; corrections are welcome.</p>
 </div>
 <div id="room" hidden><div class="roomshelves" id="roomshelves"></div></div>
@@ -15342,7 +15342,7 @@ for (const start of [renderFavs]) {
 // at least twenty seconds of running, the page was most likely stopped by the system: the notes go to the Playtest's database (window.__runLog, kind "crash"), where Claude can read them,
 // and this visit begins with the music held, with a line from the Library and a button to have it again. Nothing here is visible otherwise.
 (function () {
-  const KEY = "laxer-flight-v1", BN = "1038";
+  const KEY = "laxer-flight-v1", BN = "1039";
   let prev = null; try { prev = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) {}
   // build 845: a page that reopens on a NEWER build was reloaded by an update (a new version published while it was open), not stopped by the system. That is not a crash: no note,
   // no held music. (Christopher, 5 Dec, saw "The Library lost its place" the minute build 844 was published.)
@@ -15801,7 +15801,7 @@ const Sound = (() => {
       gr.end.forEach((n, i) => go(at + i * 110, gr.low, song.tonic + n, 0.07, 4));
     }
     if (!echo) {                                                                     // the tune is sung once, and answered softly only when it has finished: the echo never lands on the tune itself, and the groove stays low until both are done
-      try { hush(at * 2 + 2 * barS() * 1000 + 3000); } catch (e) {}
+      if (!(mood && mood.piece && mood.steady === "line")) try { hush(at * 2 + 2 * barS() * 1000 + 3000); } catch (e) {}      // build 1039: a name's own bassline does not step aside for the name
       if (opts.recall) { const mk = moodKey(m), org = originS(), beat = beatS(); let T = ctx.currentTime + at / 1000 + 2 * barS(); T = org + Math.ceil((T - org) / beat) * beat;
         setTimeout(() => { if (id === singing && on && ctx && ctx.state === "running" && moodKey(mood) === mk) sing(song, over, true); }, Math.max(0, (T - ctx.currentTime) * 1000)); }
     }
@@ -15815,6 +15815,7 @@ const Sound = (() => {
     gseg = gseg.filter(g => g.t <= t); gseg.push({ t, d: down, from: grooveAt(t), to: 0.12 }, { t: back, d: up, from: 0.12, to: 1 });
     grooveNodes.forEach(n => { const p = n.gain; p.cancelScheduledValues(t); p.setValueAtTime(p.value, t); p.linearRampToValueAtTime(0.12, t + down); p.setValueAtTime(0.12, back); p.linearRampToValueAtTime(1, back + up); });
   }
+  function unhush() { if (!ctx || !gseg.length || grooveAt(ctx.currentTime) > 0.98 && !gseg.some(g => g.t > ctx.currentTime)) return; const t = ctx.currentTime; gseg = [{ t, d: 0.4, from: grooveAt(t), to: 1 }]; grooveNodes.forEach(n => { const p = n.gain; p.cancelScheduledValues(t); p.setValueAtTime(p.value, t); p.linearRampToValueAtTime(1, t + 0.4); }); }      // build 1039: a press brings the groove back at once (in Cults the bass of a new name lay hushed for a quarter of a minute under the last melody)
   let mixG = null, roomG = null, dmix = null, mixNow = "explore";      // build 661: mix states. mixG scales the whole music, dmix the drone, crossfaded
   const MIXES = { explore: [1, 1], fight: [1, .55], menu: [.72, .8], end: [.9, .7], library: [1, 1] };
   let stacking = false, noEcho = false, curEl = null, curKind = "note", curPan = 0, duckUntil = 0, roomAt = 0, carry = 0, droneBase = 0;
@@ -16648,8 +16649,9 @@ const Sound = (() => {
     const h0 = root(0), run = [3, 2, 1].map(k => { const d = up ? -k : k, gap = (((pc(0) - pc(d)) * (up ? 1 : -1)) % 12 + 12) % 12; return h0 + (up ? -gap : gap); });
     return P.line = { way, shape, twist, notes: E, run, sour: ways.find(w => w[0] === way)[1] };
   }
+  const LINELIFT = { vault: 1.9, rust: 1.7, nave: 1.6, drift: 1.5, pages: 1.5, astray: 1.3, fever: 1.3, lurch: 1.3 };      // build 1039: measured against Hybrid in all 38; these eight rooms have a second figure over their own bass, which the composed line has to do without, and sat at a third to two thirds of its strength
   function lineHit(id, midi, k, at) {
-    const m = mood, mt = m.meter, L = Math.max(0.45, mt.level == null ? 0.5 : mt.level); setTimeout(() => { if (id !== tk.id || !on || !ctx || ctx.state !== "running" || opts.bass === false) return; const v = 0.2 * L * k * mixOf() * grooveAt(at) * dkLevel(at); mallet(hz(midi), v, 1.9, 0.6, at); if (PIECE.cur && PIECE.cur.S.low && castNow()) { let f = hz(midi); while (f < 60) f *= 2; real(PIECE.cur.S.low, f, v * 0.8, 2, 0.7, at); } }, Math.max(0, (at - ctx.currentTime) * 1000 - 120));
+    const m = mood, mt = m.meter, L = Math.max(0.45, mt.level == null ? 0.5 : mt.level); setTimeout(() => { if (id !== tk.id || !on || !ctx || ctx.state !== "running" || opts.bass === false) return; const v = 0.2 * L * k * (LINELIFT[m.piece] || 1) * mixOf() * grooveAt(at) * dkLevel(at); mallet(hz(midi), v, 1.9, 0.6, at); if (PIECE.cur && PIECE.cur.S.low && castNow()) { let f = hz(midi); while (f < 60) f *= 2; real(PIECE.cur.S.low, f, v * 0.8, 2, 0.7, at); } }, Math.max(0, (at - ctx.currentTime) * 1000 - 120));
   }
   // one step of the clock: true when the name's own line (or the run into the next one) has this step
   function lineStep(k, held) {
@@ -16700,7 +16702,7 @@ const Sound = (() => {
   function piece(names, m) {      // called at a press; true when the names will be sung as a piece
     if (!on || !ctx || ctx.state !== "running" || !opts.touch || !opts.time || !m || !m.piece || !PSTYLE[m.piece] || !names.length) { pieceOver(); return false; }
     clearTimeout(PIECE.wait); if (!mood || !mood.piece || moodKey(mood) !== moodKey(m) || !tk.alive) { let tries = 0; const again = () => { if (++tries > 40 || !on) return; if (mood && mood.piece && moodKey(mood) === moodKey(m) && tk.alive) piece(names, mood); else PIECE.wait = setTimeout(again, 100); }; PIECE.wait = setTimeout(again, 100); return true; }
-    m = mood; const S = PSTYLE[m.piece], P = compose(names, S, Array.isArray(m.scale) ? m.scale : (modes[m.mode] || MODES.dorian)), old = PIECE.cur, now = ctx.currentTime, idx = (now - tk.start) / tk.step, into = ((idx % S.bar) + S.bar) % S.bar, tap = TAP.kind || "beat", joined = Math.max(0, Math.min(3, TAP.streak - 1));
+    m = mood; if (m.steady === "line") unhush(); const S = PSTYLE[m.piece], P = compose(names, S, Array.isArray(m.scale) ? m.scale : (modes[m.mode] || MODES.dorian)), old = PIECE.cur, now = ctx.currentTime, idx = (now - tk.start) / tk.step, into = ((idx % S.bar) + S.bar) % S.bar, tap = TAP.kind || "beat", joined = Math.max(0, Math.min(3, TAP.streak - 1));
     // the name is answered from this very beat, if the hand came down on it, or from the next step
     const just = into * tk.step < 0.17 && idx > 0, grid = tk.step > 0.4 ? 0.5 : 1, first = just ? Math.floor(idx / S.bar) * S.bar : Math.ceil((idx + 0.05 / tk.step) / grid) * grid, c = { P, S, m, key: moodKey(m), n0: 0, round: 0, i: 0, ci: 0, just, kind: S.form ? "form 0" : "plain", tap, names, home: [] };
     c.oct = 0; { const mid = P.N.reduce((a, q) => a + m.tonic - 12 * (m.depth || 0) + noteOf(q[1], { ...m, tonic: 0, register: 36 }), 0) / P.N.length, aim = S.top - 4; while (mid + c.oct > aim + 6) c.oct -= 12; while (mid + c.oct < aim - 6) c.oct += 12; const most = Math.max(...P.N.map(q => m.tonic - 12 * (m.depth || 0) + noteOf(q[1], { ...m, tonic: 0, register: 36 }))); while (S.max && most + c.oct > S.max) c.oct -= 12; const F = flourishOf(names[0], m, P.N[P.N.length - 1][1], false) || [[0, 0]], fm = F.reduce((a, q) => a + m.tonic - 12 * (m.depth || 0) + noteOf(q[1], { ...m, tonic: 0, register: 36 }), 0) / F.length + c.oct; c.flo = 0; while (fm + c.flo < aim - 5) c.flo += 12; while (fm + c.flo > Math.min(77, aim + 8)) c.flo -= 12; const K = callOf(c, first, joined, tap); c.call = K.notes; c.n0 = Math.max(Math.floor(first / S.bar) + 1, Math.ceil((K.end - 0.5) / S.bar)) * S.bar; c.born = tk.start + c.n0 * tk.step; c.E = dressed(P, "plain", joined, tap, 0); }
@@ -19644,7 +19646,7 @@ if (EXAM_MODE) {
   const qhash = t => { let h = 5381; for (let i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0; return h.toString(36); };
   const nqid = (k, q) => "nq:" + k + ":" + qhash(String(q));
   const qdBand = key => { const d = (EXTRAS.qdiff || {})[key]; if (!d || d[0] < QD.min) return null; return d[1] < QD.bands[0] ? "hard" : d[1] > QD.bands[1] ? "easy" : "mid"; };
-  const qlogExam = (q, ok, ms) => { try { const r = { b: +"1038" || 0, qid: q.id || ("Exam." + q.kind + ":" + qhash(String(q.q))), kid: q.kid || ("Exam." + q.kind), art: "Exam", lv: ({ E: 1, M: 2, H: 3 })[q.lv] || 0, paper: daily ? "daily" : paper ? "set" : curTheme ? "theme" : sitLv, open: !!q.opened, helped: q.helped || "", y: String(q.pick == null ? "" : q.pick).slice(0, 140), ok: !!ok, k: (q.opts || []).length, n: (q.opts || []).length, timed: EXMODE() === "viva", ms: Math.round(ms || 0), hinted: !!q.hinted, from: "exam", fixed: !!q.fixed, at: Date.now(), q: String(q.q).slice(0, 220), right: String(q.right).slice(0, 140) };
+  const qlogExam = (q, ok, ms) => { try { const r = { b: +"1039" || 0, qid: q.id || ("Exam." + q.kind + ":" + qhash(String(q.q))), kid: q.kid || ("Exam." + q.kind), art: "Exam", lv: ({ E: 1, M: 2, H: 3 })[q.lv] || 0, paper: daily ? "daily" : paper ? "set" : curTheme ? "theme" : sitLv, open: !!q.opened, helped: q.helped || "", y: String(q.pick == null ? "" : q.pick).slice(0, 140), ok: !!ok, k: (q.opts || []).length, n: (q.opts || []).length, timed: EXMODE() === "viva", ms: Math.round(ms || 0), hinted: !!q.hinted, from: "exam", fixed: !!q.fixed, at: Date.now(), q: String(q.q).slice(0, 220), right: String(q.right).slice(0, 140) };
       const L = JSON.parse(localStorage.getItem("gram_qlog_v1") || "[]"); L.push(r); localStorage.setItem("gram_qlog_v1", JSON.stringify(L.slice(-3000))); if (window.__hallsLog) window.__hallsLog([r]); } catch (e) {} };
   /* THE PAGE OF HOW HARD EACH QUESTION IS (build 785; Playtest): from this build's table, this device's answers, or everyone's answers read now (the owner only).
      The same sums as tools/qdiff.py and hqStats: guess-corrected, pulled to the level until answers are enough; the author's own answers count half, or not at all. */
@@ -19811,15 +19813,15 @@ if (EXAM_MODE) {
   const eload = () => { try { const a = JSON.parse(localStorage.getItem(EK) || "[]"); return Array.isArray(a) ? a.filter(e => e && e.q && Array.isArray(e.q.opts) && e.q.opts.includes(e.q.right) && !/^(Odd one out|Shelving|Name that mode|Which came first)$/.test(e.q.kind || "")) : [];   /* build 779: errata of the removed kinds are let go */ } catch (e) { return []; } }   /* build 768: a damaged erratum (no question, or an answer not among its own options) is let go */, esave = a => { try { localStorage.setItem(EK, JSON.stringify(a.slice(-80))); } catch (e) {} };
   const eslim = q => ({ kind: q.kind, q: q.q, right: q.right, opts: q.opts.slice(), why: q.why || "", ok: q.ok || "Rightly.", no: q.no || "", pg: q.pg || "", mean: q.mean || "", optnames: !!q.optnames, optWhy: q.optWhy || undefined });
   const errataNote = (q, ok) => { if (!q || q.play || !q.opts || typeof q.q !== "string") return; const E = eload(), i = E.findIndex(e => e.k === q.q), now = Date.now();
-    if (!ok) { const rec = { k: q.q, q: eslim(q), box: 0, due: now, b: +"1038" || 0 }; if (i >= 0) E[i] = rec; else E.push(rec); esave(E); return; }
+    if (!ok) { const rec = { k: q.q, q: eslim(q), box: 0, due: now, b: +"1039" || 0 }; if (i >= 0) E[i] = rec; else E.push(rec); esave(E); return; }
     if (i < 0) return; const e = E[i]; if (!erratum && e.due > now) return; e.box++; if (e.box >= ERRDAYS.length) E.splice(i, 1); else e.due = now + ERRDAYS[e.box] * DAY; esave(E); };
   const errataDue = () => { const now = Date.now(); return eload().filter(e => e.due <= now).sort((a, b) => a.due - b.due); };
   // practice and papers draw from any kinds, any number
   const composeK = (keys, n) => { const kinds = keys.filter(k => mk[k]), out = []; for (let j = 0; j < n * 3 && out.length < n && kinds.length; j++) { const f = j < kinds.length ? shuf(kinds)[0] : kinds[rnd(kinds.length)]; let q = null; for (let i = 0; i < 25 && !q; i++) { try { q = mk[f](); } catch (e) { q = null; } if (q && out.some(o => o.q === q.q || (q.id && o.id === q.id))) q = null; /* build 755: a templated question counts once however it is worded */ } if (q) out.push(q); } return out; };
   // SET PAPERS: a teacher (or anyone) chooses the themes, the length and the manner; the paper is a short code, the same questions for whoever sits it. #paper-<seed>-<themes>-<n><v|r>
   const THK = Object.keys(THEMES);
-  const paperMake = (themes, n, viva) => { const seed = Math.floor(Math.random() * 36 ** 4).toString(36).padStart(4, "0"); let bits = 0; themes.forEach(t => { const i = THK.indexOf(t); if (i >= 0) bits |= 1 << i; }); return "paper-" + seed + "-" + bits.toString(36) + "-" + n + (viva ? "v" : "r") + "-" + (+"1038" || 0); };   /* build 770 (Christopher): the code carries the build it was set on */
-  const paperRead = code => { const m = /^paper-([0-9a-z]{4})-([0-9a-z]+)-(\d{1,2})([vr])(?:-(\d{1,5}))?$/.exec(String(code || "").trim().toLowerCase().replace(/^#/, "")); if (!m) return null; const bits = parseInt(m[2], 36), themes = THK.filter((t, i) => bits & (1 << i)), n = Math.max(3, Math.min(12, +m[3])); if (!themes.length) return null; const bn = +"1038" || 0, made = m[5] ? +m[5] : 0; return { code: m[0], themes, n, viva: m[4] === "v", made, stale: !!bn && made !== bn }; };   /* a paper set on another build (or before 770) may draw different questions */
+  const paperMake = (themes, n, viva) => { const seed = Math.floor(Math.random() * 36 ** 4).toString(36).padStart(4, "0"); let bits = 0; themes.forEach(t => { const i = THK.indexOf(t); if (i >= 0) bits |= 1 << i; }); return "paper-" + seed + "-" + bits.toString(36) + "-" + n + (viva ? "v" : "r") + "-" + (+"1039" || 0); };   /* build 770 (Christopher): the code carries the build it was set on */
+  const paperRead = code => { const m = /^paper-([0-9a-z]{4})-([0-9a-z]+)-(\d{1,2})([vr])(?:-(\d{1,5}))?$/.exec(String(code || "").trim().toLowerCase().replace(/^#/, "")); if (!m) return null; const bits = parseInt(m[2], 36), themes = THK.filter((t, i) => bits & (1 << i)), n = Math.max(3, Math.min(12, +m[3])); if (!themes.length) return null; const bn = +"1039" || 0, made = m[5] ? +m[5] : 0; return { code: m[0], themes, n, viva: m[4] === "v", made, stale: !!bn && made !== bn }; };   /* a paper set on another build (or before 770) may draw different questions */
   let paper = null, erratum = false, practice = null, modeOver = null;
   const sitLabel = () => daily ? "The Daily Examination" : paper ? "Set paper " + paper.code.replace(/^paper-/, "") + (paper.stale ? (paper.made ? " (set on build " + paper.made + "; some questions may differ)" : " (set on an earlier build; some questions may differ)") : "") : erratum ? "The Errata" : practice ? "Practice: " + practice : curTheme ? "The Examination of " + THEMES[curTheme][0] : sitLv !== "scholar" ? "The Examination, " + (sitLv === "easy" ? "an Easy" : "a Master's") + " paper" : "";
   // THE MAP OF MASTERY: every kind of question, and how you have fared at it; a kind can be practised on its own
@@ -20184,7 +20186,7 @@ if (EXAM_MODE) {
       mutate(cur); const ks = Object.keys(cur.days || {}).sort(); ks.slice(0, Math.max(0, ks.length - 60)).forEach(k => { delete cur.days[k].a; });      // the answers of the last sixty days are kept; the scores for good
       try { await DT.db.doc("daily/" + DT.me).set(cur); DT.ro = false; } catch (e) { DT.ro = true; return false; }
       const R = DT.rows || (DT.rows = []), i = R.findIndex(r => r.id === DT.me); if (i >= 0) R[i] = Object.assign({ id: DT.me }, cur); else R.push(Object.assign({ id: DT.me }, cur)); return true; }); return DT.q; };
-  const dtSave = (day, rec) => dtWrite(cur => { cur.days = cur.days || {}; if (!cur.days[day]) cur.days[day] = rec; cur.build = "1038"; });
+  const dtSave = (day, rec) => dtWrite(cur => { cur.days = cur.days || {}; if (!cur.days[day]) cur.days[day] = rec; cur.build = "1039"; });
   const dtName = r => (r && String(r.name || "").trim().slice(0, 30)) || (r && r.id === DT.me ? "You" : "A reader");
   const dtPrev = k => { const d = new Date(k + "T12:00"); d.setDate(d.getDate() - 1); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
   const dtStreak = r => { const D = (r && r.days) || {}; let k = dayKey(); if (!D[k]) k = dtPrev(k); let n = 0; while (D[k]) { n++; k = dtPrev(k); } return n; };
@@ -22790,7 +22792,7 @@ function openAdv() {
 // ---- A NOTE FOR CHRISTOPHER (build 645): in the Playtest and Preview editions, a small button sends a note with the build, the edition and where the reader is.
 // Notes go to the artifact's own database (notes/<viewer id>/items), readable only by the owner; where that is not available (signed out, a public link), the note is copied for pasting into a message.
 (function () {
-  const ED = "Preview", BN = "1038"; if (!ED || ED.charAt(0) === "@") return;
+  const ED = "Preview", BN = "1039"; if (!ED || ED.charAt(0) === "@") return;
   const where = () => { try { const hb = document.getElementById("halls"); if (hb && !hb.hidden && window.Gramarye && Gramarye.__h && Gramarye.__h.H) { const H = Gramarye.__h.H, n = H.nodes && H.nodes[H.at]; return "Gramarye: " + H.screen + (H.hero ? " · " + H.hero.name : "") + (n && n.place ? " · " + n.place : "") + (H.hero ? " · light " + H.hero.candle : "") + (H.foe ? " · foe " + H.foe.name : ""); }
     const gm = document.getElementById("gmcard"); if (gm && gm.offsetParent) return "Gramarye: start screen"; const ch = document.getElementById("chron"); if (ch && !ch.hidden) return "The Chronicle";
     const t = document.getElementById("pagetitle"); return "Library: " + ((t && (t.innerText || t.textContent).replace(/[❦❧]/g, "").replace(/\s+/g, " ").trim()) || "home"); } catch (e) { return "unknown"; } };
@@ -22998,7 +23000,7 @@ function openAdv() {
   document.addEventListener("keydown", e => { if (open && e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); close(); return; } const hb = H$("halls"); if (!hb || hb.hidden || e.ctrlKey || e.metaKey || e.altKey) return; const t = e.target; if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return; if ((e.key === "l" || e.key === "L") && !open) { e.preventDefault(); history(); } }, true);
 })();
 // ---- RUN SUMMARIES (build 662, AAA 17): in the Playtest and Preview, the end of each descent writes a short summary (no names, no text typed by the player) to the artifact's database: runs/<viewer id>/items/<time>. Read back with ArtifactData.
-(function () { const ED = "Preview", BN = "1038"; window.__examLog = async rec => { if (!ED || ED.charAt(0) === "@") return; try { if (!(window.claude && claude.use)) return; const db = await claude.use("db"), user = await claude.use("user"); if (!db || !user) return; const id = await user.id(), at = Date.now(); try { await db.doc("exam/" + id).set({ last: at, build: BN }); } catch (e) {} await db.collection("exam/" + id + "/items").doc(String(at)).set(Object.assign({ at, build: BN, edition: ED }, rec)); } catch (e) {} };
+(function () { const ED = "Preview", BN = "1039"; window.__examLog = async rec => { if (!ED || ED.charAt(0) === "@") return; try { if (!(window.claude && claude.use)) return; const db = await claude.use("db"), user = await claude.use("user"); if (!db || !user) return; const id = await user.id(), at = Date.now(); try { await db.doc("exam/" + id).set({ last: at, build: BN }); } catch (e) {} await db.collection("exam/" + id + "/items").doc(String(at)).set(Object.assign({ at, build: BN, edition: ED }, rec)); } catch (e) {} };
   /* build 785 (questions that grade themselves): every answer is sent as it is given. A page visit keeps one document of its answers (rewritten whole with each answer,
      one write at a time, a new document after 400), so nothing waits for the page to close and the database is not filled one document an answer. The Library edition sends too. */
   const HS = { id: String(Date.now()), list: [], q: Promise.resolve(), first: true };
@@ -23029,7 +23031,7 @@ function openAdv() {
   const open = () => { if (box) { box.remove(); box = null; clearInterval(timer); return; }
     box = document.createElement("div"); box.id = "sndmeter"; box.setAttribute("role", "status"); box.innerHTML = '<div><b>Sound meter</b> · voices <span style="color:#ffd06a">━</span> level <span style="color:#7ac0ff">━</span></div><canvas></canvas><div class="t"></div><div class="r"><button type="button" data-k="copy">Copy</button><button type="button" data-k="x">Close</button></div>';
     document.body.append(box); cv = box.querySelector("canvas"); txt = box.querySelector(".t");
-    box.addEventListener("click", e => { const k = e.target.dataset && e.target.dataset.k; if (k === "x") open(); if (k === "copy") { const last = hist[hist.length - 1] || {}, mx = hist.reduce((a, h) => ({ live: Math.max(a.live, h.live), peak: Math.max(a.peak, h.peak) }), { live: 0, peak: 0 }); const s = "Sound meter, build 1038, " + new Date().toLocaleString() + "\n" + JSON.stringify(last) + "\nlast minute: most voices " + mx.live + ", highest peak " + mx.peak.toFixed(2) + "\nvoices by quarter-second: " + hist.map(h => h.live).join(","); try { navigator.clipboard.writeText(s).then(() => { e.target.textContent = "Copied"; }, () => { e.target.textContent = "Couldn’t copy"; }); } catch (err) { e.target.textContent = "Couldn’t copy"; } } });
+    box.addEventListener("click", e => { const k = e.target.dataset && e.target.dataset.k; if (k === "x") open(); if (k === "copy") { const last = hist[hist.length - 1] || {}, mx = hist.reduce((a, h) => ({ live: Math.max(a.live, h.live), peak: Math.max(a.peak, h.peak) }), { live: 0, peak: 0 }); const s = "Sound meter, build 1039, " + new Date().toLocaleString() + "\n" + JSON.stringify(last) + "\nlast minute: most voices " + mx.live + ", highest peak " + mx.peak.toFixed(2) + "\nvoices by quarter-second: " + hist.map(h => h.live).join(","); try { navigator.clipboard.writeText(s).then(() => { e.target.textContent = "Copied"; }, () => { e.target.textContent = "Couldn’t copy"; }); } catch (err) { e.target.textContent = "Couldn’t copy"; } } });
     draw(); timer = setInterval(draw, 250); };
   window.__soundMeter = open;
   document.addEventListener("keydown", e => { if (e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey && (e.key === "M" || e.key === "m")) { const t = e.target; if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return; open(); } });
